@@ -1,7 +1,7 @@
 /**
  * Server-owned price validation for customer orders and NC entries.
  * Production calls pass the live Kitchen OS menu catalogue; tests retain a
- * deterministic catalogue matching the pre-menu-manager production menu.
+ * deterministic catalogue matching the confirmed final customer menu.
  */
 export type MenuPricingMode = "CATEGORY_SCOOP" | "ITEM_SCOOP" | "FIXED_ITEM";
 export type MenuSelectionMode = "STANDARD" | "VEGETABLE_MIX" | "HALF_SCOOP_PAIR" | "FIXED_ITEM";
@@ -37,51 +37,36 @@ export interface MenuPricingCatalog {
 }
 
 export const INGREDIENT_PRICING = {
-  base: { pricePerScoop: 40, ingredients: ["Rice", "Wrap"] },
-  protein: { pricePerScoop: 59, ingredients: ["Chicken", "Paneer", "Soya Chunks"] },
-  veggies: {
-    pricePerScoop: 40,
-    ingredients: ["Carrot", "Beetroot", "Baby Potato", "Broccoli", "Bell Pepper", "Lettuce", "Onion", "Corn"],
+  base: {
+    name: "Base",
+    subtitle: "Your foundation",
+    ingredients: ["Rice", "Brown Rice", "Lettuce", "Wrap", "Sub", "Pasta", "Quinoa", "Hummus", "Mashed Potato"],
+    itemPrices: {
+      Rice: 35,
+      "Brown Rice": 45,
+      Lettuce: 50,
+      Wrap: 35,
+      Sub: 40,
+      Pasta: 80,
+      Quinoa: 80,
+      Hummus: 100,
+      "Mashed Potato": 100,
+    },
   },
-  beans: { pricePerScoop: 30, ingredients: ["Chickpeas", "Kidney Beans"] },
-  dressing: {
-    pricePerScoop: 50,
-    ingredients: ["Makhni", "Spinach", "Hung Curd Garlic", "Pesto", "Paprika", "Chipotle"],
+  protein: {
+    name: "Protein",
+    subtitle: "Choose your protein",
+    ingredients: ["Garlic Roast Chicken", "Chipotle Chicken", "Garlic Roast Paneer", "Chipotle Paneer"],
+    itemPrices: {
+      "Garlic Roast Chicken": 40,
+      "Chipotle Chicken": 55,
+      "Garlic Roast Paneer": 40,
+      "Chipotle Paneer": 55,
+    },
   },
 } as const;
 
-export const SIGNATURE_BOWLS: MenuSignatureBowl[] = [
-  {
-    id: "continental",
-    name: "Continental Bowl",
-    tagline: "Light. Fresh. Balanced.",
-    description: "Continental protein bowl featuring cilantro rice, herb-grilled chicken / paneer, and exotic sautéed vegetables, served with your choice of one signature sauce — Wild mushroom sauce, Smoky BBQ, or Korean chilli sauce (additional sauces available as optional add-ons).",
-    price: 289,
-    tag: "Best Seller",
-    tagColor: "#1F3D2B",
-    accentColor: "#1F3D2B",
-  },
-  {
-    id: "mexican",
-    name: "Burrito Bowl",
-    tagline: "Bold. Smoky. Satisfying.",
-    description: "A loaded Mexican burrito bowl with cilantro lime rice, black beans, grilled chicken / paneer, bell peppers, guacamole, sour cream, corn salsa, pico de gallo, jalapeños, olives, cheese, and crunchy nachos for the perfect balance of fresh and bold flavors.",
-    price: 339,
-    tag: "Fan Favourite",
-    tagColor: "#B36235",
-    accentColor: "#B36235",
-  },
-  {
-    id: "kimchi",
-    name: "Kimchi Rice",
-    tagline: "Spicy. Fermented. Alive.",
-    description: "A hearty Korean rice bowl with juicy gochujang chicken / Paneer, fermented kimchi, crisp vegetables, and steamed rice, all mixed together for bold, authentic flavors & top up with runny sunny side up.",
-    price: 279,
-    tag: "New",
-    tagColor: "#E98A15",
-    accentColor: "#E98A15",
-  },
-];
+export const SIGNATURE_BOWLS: MenuSignatureBowl[] = [];
 
 export const DELIVERY_CHARGES: Readonly<Record<string, number>> = {
   Shivajinagar: 0, Aundh: 0, Baner: 0, Balewadi: 0, Pashan: 0,
@@ -91,22 +76,23 @@ export const DELIVERY_CHARGES: Readonly<Record<string, number>> = {
 
 const CATEGORY_META: Record<string, { name: string; subtitle: string; note: string | null; selectionMode: MenuSelectionMode; maxSelections: number | null }> = {
   base: { name: "Base", subtitle: "Your foundation", note: null, selectionMode: "STANDARD", maxSelections: null },
-  protein: { name: "Protein", subtitle: "Fresh-grilled daily", note: null, selectionMode: "STANDARD", maxSelections: null },
-  veggies: { name: "Veggies", subtitle: "Pick as many as you like", note: "Unlimited variety per scoop", selectionMode: "VEGETABLE_MIX", maxSelections: null },
-  beans: { name: "Beans", subtitle: "Extra protein & fibre", note: null, selectionMode: "HALF_SCOOP_PAIR", maxSelections: 2 },
-  dressing: { name: "Dressing", subtitle: "The magic touch", note: null, selectionMode: "STANDARD", maxSelections: null },
+  protein: { name: "Protein", subtitle: "Choose your protein", note: null, selectionMode: "STANDARD", maxSelections: null },
 };
 
 export const DEFAULT_MENU_CATALOG: MenuPricingCatalog = {
   categories: Object.entries(INGREDIENT_PRICING).map(([id, category]) => ({
     id,
-    ...(CATEGORY_META[id] ?? { name: id, subtitle: "", note: null, selectionMode: "STANDARD" as const, maxSelections: null }),
-    pricePerScoop: category.pricePerScoop,
-    pricingMode: "CATEGORY_SCOOP",
+    name: category.name,
+    subtitle: category.subtitle,
+    note: null,
+    selectionMode: "STANDARD",
+    maxSelections: null,
+    pricePerScoop: 0,
+    pricingMode: "ITEM_SCOOP",
     items: [...category.ingredients],
-    itemPrices: {},
+    itemPrices: { ...category.itemPrices },
   })),
-  signatureBowls: SIGNATURE_BOWLS.map((bowl) => ({ ...bowl })),
+  signatureBowls: [],
   deliveryAreas: Object.entries(DELIVERY_CHARGES).map(([name, deliveryCharge]) => ({ name, deliveryCharge })),
 };
 

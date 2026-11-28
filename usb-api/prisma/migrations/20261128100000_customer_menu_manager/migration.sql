@@ -57,55 +57,27 @@ CREATE INDEX "MenuItem_categoryId_isActive_sortOrder_idx" ON "MenuItem"("categor
 CREATE UNIQUE INDEX "MenuDeliveryArea_name_key" ON "MenuDeliveryArea"("name");
 CREATE INDEX "MenuDeliveryArea_isActive_sortOrder_idx" ON "MenuDeliveryArea"("isActive", "sortOrder");
 
--- Preserve the exact live catalogue and price rules that customers currently see.
+-- Seed the confirmed final customer menu. Every item has its own scoop price.
 INSERT INTO "MenuCategory"
   ("id","code","name","subtitle","note","pricingMode","selectionMode","pricePerScoop","maxSelections","sortOrder","updatedAt")
 VALUES
-  ('menu-cat-base','base','Base','Your foundation',NULL,'CATEGORY_SCOOP','STANDARD',40,NULL,10,CURRENT_TIMESTAMP),
-  ('menu-cat-protein','protein','Protein','Fresh-grilled daily',NULL,'CATEGORY_SCOOP','STANDARD',59,NULL,20,CURRENT_TIMESTAMP),
-  ('menu-cat-veggies','veggies','Veggies','Pick as many as you like','Unlimited variety per scoop','CATEGORY_SCOOP','VEGETABLE_MIX',40,NULL,30,CURRENT_TIMESTAMP),
-  ('menu-cat-beans','beans','Beans','Extra protein & fibre',NULL,'CATEGORY_SCOOP','HALF_SCOOP_PAIR',30,2,40,CURRENT_TIMESTAMP),
-  ('menu-cat-dressing','dressing','Dressing','The magic touch',NULL,'CATEGORY_SCOOP','STANDARD',50,NULL,50,CURRENT_TIMESTAMP),
-  ('menu-cat-signature','signature','Signature Bowls','Chef-curated favourites',NULL,'FIXED_ITEM','FIXED_ITEM',NULL,NULL,60,CURRENT_TIMESTAMP);
+  ('menu-cat-base','base','Base','Your foundation',NULL,'ITEM_SCOOP','STANDARD',NULL,NULL,10,CURRENT_TIMESTAMP),
+  ('menu-cat-protein','protein','Protein','Choose your protein',NULL,'ITEM_SCOOP','STANDARD',NULL,NULL,20,CURRENT_TIMESTAMP);
 
-INSERT INTO "MenuItem" ("id","categoryId","name","sortOrder","updatedAt") VALUES
-  ('menu-item-base-rice','menu-cat-base','Rice',10,CURRENT_TIMESTAMP),
-  ('menu-item-base-wrap','menu-cat-base','Wrap',20,CURRENT_TIMESTAMP),
-  ('menu-item-protein-chicken','menu-cat-protein','Chicken',10,CURRENT_TIMESTAMP),
-  ('menu-item-protein-paneer','menu-cat-protein','Paneer',20,CURRENT_TIMESTAMP),
-  ('menu-item-protein-soya-chunks','menu-cat-protein','Soya Chunks',30,CURRENT_TIMESTAMP),
-  ('menu-item-veggies-carrot','menu-cat-veggies','Carrot',10,CURRENT_TIMESTAMP),
-  ('menu-item-veggies-beetroot','menu-cat-veggies','Beetroot',20,CURRENT_TIMESTAMP),
-  ('menu-item-veggies-baby-potato','menu-cat-veggies','Baby Potato',30,CURRENT_TIMESTAMP),
-  ('menu-item-veggies-broccoli','menu-cat-veggies','Broccoli',40,CURRENT_TIMESTAMP),
-  ('menu-item-veggies-bell-pepper','menu-cat-veggies','Bell Pepper',50,CURRENT_TIMESTAMP),
-  ('menu-item-veggies-lettuce','menu-cat-veggies','Lettuce',60,CURRENT_TIMESTAMP),
-  ('menu-item-veggies-onion','menu-cat-veggies','Onion',70,CURRENT_TIMESTAMP),
-  ('menu-item-veggies-corn','menu-cat-veggies','Corn',80,CURRENT_TIMESTAMP),
-  ('menu-item-beans-chickpeas','menu-cat-beans','Chickpeas',10,CURRENT_TIMESTAMP),
-  ('menu-item-beans-kidney-beans','menu-cat-beans','Kidney Beans',20,CURRENT_TIMESTAMP),
-  ('menu-item-dressing-makhni','menu-cat-dressing','Makhni',10,CURRENT_TIMESTAMP),
-  ('menu-item-dressing-spinach','menu-cat-dressing','Spinach',20,CURRENT_TIMESTAMP),
-  ('menu-item-dressing-hung-curd-garlic','menu-cat-dressing','Hung Curd Garlic',30,CURRENT_TIMESTAMP),
-  ('menu-item-dressing-pesto','menu-cat-dressing','Pesto',40,CURRENT_TIMESTAMP),
-  ('menu-item-dressing-paprika','menu-cat-dressing','Paprika',50,CURRENT_TIMESTAMP),
-  ('menu-item-dressing-chipotle','menu-cat-dressing','Chipotle',60,CURRENT_TIMESTAMP);
-
-INSERT INTO "MenuItem"
-  ("id","categoryId","name","price","tagline","description","tag","tagColor","accentColor","sortOrder","updatedAt")
-VALUES
-  ('menu-item-signature-continental','menu-cat-signature','Continental Bowl',289,
-   'Light. Fresh. Balanced.',
-   'Continental protein bowl featuring cilantro rice, herb-grilled chicken / paneer, and exotic sautéed vegetables, served with your choice of one signature sauce — Wild mushroom sauce, Smoky BBQ, or Korean chilli sauce (additional sauces available as optional add-ons).',
-   'Best Seller','#1F3D2B','#1F3D2B',10,CURRENT_TIMESTAMP),
-  ('menu-item-signature-burrito','menu-cat-signature','Burrito Bowl',339,
-   'Bold. Smoky. Satisfying.',
-   'A loaded Mexican burrito bowl with cilantro lime rice, black beans, grilled chicken / paneer, bell peppers, guacamole, sour cream, corn salsa, pico de gallo, jalapeños, olives, cheese, and crunchy nachos for the perfect balance of fresh and bold flavors.',
-   'Fan Favourite','#B36235','#B36235',20,CURRENT_TIMESTAMP),
-  ('menu-item-signature-kimchi','menu-cat-signature','Kimchi Rice',279,
-   'Spicy. Fermented. Alive.',
-   'A hearty Korean rice bowl with juicy gochujang chicken / Paneer, fermented kimchi, crisp vegetables, and steamed rice, all mixed together for bold, authentic flavors & top up with runny sunny side up.',
-   'New','#E98A15','#E98A15',30,CURRENT_TIMESTAMP);
+INSERT INTO "MenuItem" ("id","categoryId","name","price","sortOrder","updatedAt") VALUES
+  ('menu-item-base-rice','menu-cat-base','Rice',35,10,CURRENT_TIMESTAMP),
+  ('menu-item-base-brown-rice','menu-cat-base','Brown Rice',45,20,CURRENT_TIMESTAMP),
+  ('menu-item-base-lettuce','menu-cat-base','Lettuce',50,30,CURRENT_TIMESTAMP),
+  ('menu-item-base-wrap','menu-cat-base','Wrap',35,40,CURRENT_TIMESTAMP),
+  ('menu-item-base-sub','menu-cat-base','Sub',40,50,CURRENT_TIMESTAMP),
+  ('menu-item-base-pasta','menu-cat-base','Pasta',80,60,CURRENT_TIMESTAMP),
+  ('menu-item-base-quinoa','menu-cat-base','Quinoa',80,70,CURRENT_TIMESTAMP),
+  ('menu-item-base-hummus','menu-cat-base','Hummus',100,80,CURRENT_TIMESTAMP),
+  ('menu-item-base-mashed-potato','menu-cat-base','Mashed Potato',100,90,CURRENT_TIMESTAMP),
+  ('menu-item-protein-garlic-roast-chicken','menu-cat-protein','Garlic Roast Chicken',40,10,CURRENT_TIMESTAMP),
+  ('menu-item-protein-chipotle-chicken','menu-cat-protein','Chipotle Chicken',55,20,CURRENT_TIMESTAMP),
+  ('menu-item-protein-garlic-roast-paneer','menu-cat-protein','Garlic Roast Paneer',40,30,CURRENT_TIMESTAMP),
+  ('menu-item-protein-chipotle-paneer','menu-cat-protein','Chipotle Paneer',55,40,CURRENT_TIMESTAMP);
 
 INSERT INTO "MenuDeliveryArea" ("id","name","deliveryCharge","sortOrder","updatedAt") VALUES
   ('menu-area-shivajinagar','Shivajinagar',0,10,CURRENT_TIMESTAMP),
