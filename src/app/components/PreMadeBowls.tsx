@@ -65,6 +65,8 @@ export function PreMadeBowls({ onAddToCart }: PreMadeBowlsProps) {
     });
   };
 
+  if (!loading && !error && bowls.length === 0) return null;
+
   return (
     <section id="signature" className="py-20 sm:py-28 bg-white">
       <div className="max-w-screen-xl mx-auto px-6 sm:px-10 lg:px-14">

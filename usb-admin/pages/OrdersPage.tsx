@@ -513,6 +513,7 @@ type OrdersPageProps = {
   accessToken: string;
   signedInEmail: string;
   onSignOut: () => Promise<void>;
+  onOpenMenu: () => void;
   onOpenIngredients: () => void;
   onOpenRecipes: () => void;
   onOpenPurchases: () => void;
@@ -524,6 +525,7 @@ export default function OrdersPage({
   accessToken,
   signedInEmail,
   onSignOut,
+  onOpenMenu,
   onOpenIngredients,
   onOpenRecipes,
   onOpenPurchases,
@@ -1200,6 +1202,7 @@ export default function OrdersPage({
             <p className="kot-muted">Design the customer receipt and kitchen ticket separately. Each copy has its own paper preview, content and section order.</p>
           </div>
           <div className="kot-header-actions">
+          <button className="kot-button kot-button-secondary" onClick={onOpenMenu}>Menu Manager</button>
             <button className="kot-button kot-button-secondary" onClick={() => setView("orders")}>Back to orders</button>
             <button className="kot-button kot-button-quiet" onClick={() => void onSignOut()}>Sign out</button>
           </div>

@@ -1,104 +1,122 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateOrderPricing, calculateNcMenuPricing, getPublicMenuCatalog, PricingValidationError } from "./pricing.js";
+import {
+  calculateOrderPricing,
+  calculateNcMenuPricing,
+  getPublicMenuCatalog,
+  DEFAULT_MENU_CATALOG,
+  PricingValidationError,
+  type MenuPricingCatalog,
+} from "./pricing.js";
 
 const bowl = (items: unknown[]) => [{ items }];
 
-test("prices ingredients from the server catalogue and ignores client-submitted prices", () => {
-  const result = calculateOrderPricing(
-    [{ total: 0, items: [{ name: "Rice", category: "base", scoops: 1, price: 0 }] }],
-    "Aundh",
-  );
+test("prices every final Base item individually and ignores client-submitted prices", () => {
+  const expected = {
+    Rice: 35,
+    "Brown Rice": 45,
+    Lettuce: 50,
+    Wrap: 35,
+    Sub: 40,
+    Pasta: 80,
+    Quinoa: 80,
+    Hummus: 100,
+    "Mashed Potato": 100,
+  };
 
-  assert.equal(result.itemsSubtotal, 40);
-  assert.equal(result.deliveryCharge, 0);
-  assert.equal(result.total, 40);
-  assert.equal(result.bowls[0].price, 40);
+  for (const [name, price] of Object.entries(expected)) {
+    const result = calculateOrderPricing(
+      bowl([{ name, category: "base", scoops: 1, price: 0 }]),
+      "Aundh",
+    );
+    assert.equal(result.itemsSubtotal, price, name);
+    assert.equal(result.total, price, name);
+  }
 });
 
-test("calculates mixed ingredients, half-beans and vegetable scoops", () => {
+test("prices every final Protein item individually", () => {
+  const expected = {
+    "Garlic Roast Chicken": 40,
+    "Chipotle Chicken": 55,
+    "Garlic Roast Paneer": 40,
+    "Chipotle Paneer": 55,
+  };
+
+  for (const [name, price] of Object.entries(expected)) {
+    const result = calculateOrderPricing(
+      bowl([{ name, category: "protein", scoops: 1, price: 9999 }]),
+      "Aundh",
+    );
+    assert.equal(result.itemsSubtotal, price, name);
+    assert.equal(result.total, price, name);
+  }
+});
+
+test("calculates a mixed bowl with item-level prices and applies delivery once", () => {
   const result = calculateOrderPricing(
     bowl([
-      { name: "Rice", category: "base", scoops: 1 },
-      { name: "Chicken", category: "protein", scoops: 1 },
-      { name: "Veggie Scoop", category: "veggies", scoops: 2, veggieSelection: ["Carrot", "Corn"] },
-      { name: "Chickpeas", category: "beans", scoops: 0.5 },
-      { name: "Kidney Beans", category: "beans", scoops: 0.5 },
-      { name: "Pesto", category: "dressing", scoops: 1 },
+      { name: "Brown Rice", category: "base", scoops: 1 },
+      { name: "Garlic Roast Chicken", category: "protein", scoops: 1 },
+      { name: "Chipotle Paneer", category: "protein", scoops: 1 },
+      { name: "Quinoa", category: "base", scoops: 1 },
     ]),
     "Camp",
   );
 
-  assert.equal(result.itemsSubtotal, 259);
+  assert.equal(result.itemsSubtotal, 220);
   assert.equal(result.deliveryCharge, 50);
-  assert.equal(result.total, 309);
-  assert.match(result.bowls[0].details, /VEGGIES: Veggie Scoop x2 \(Carrot, Corn\)/);
+  assert.equal(result.total, 270);
 });
 
-test("prices multiple bowls and applies the selected-area delivery charge once", () => {
-  const result = calculateOrderPricing(
-    [
-      { items: [{ name: "Wrap", category: "base", scoops: 1 }] },
-      { items: [{ name: "Paneer", category: "protein", scoops: 2 }] },
-    ],
-    "Other",
-  );
-
-  assert.equal(result.itemsSubtotal, 158);
-  assert.equal(result.deliveryCharge, 60);
-  assert.equal(result.total, 218);
-});
-
-test("rejects unknown ingredients and categories", () => {
+test("rejects old, unknown and invalid menu selections", () => {
   assert.throws(
-    () => calculateOrderPricing(bowl([{ name: "Truffle", category: "protein", scoops: 1 }]), "Aundh"),
+    () => calculateOrderPricing(bowl([{ name: "Soya Chunks", category: "protein", scoops: 1 }]), "Aundh"),
+    PricingValidationError,
+  );
+  assert.throws(
+    () => calculateOrderPricing(bowl([{ name: "Continental Bowl", category: "signature", scoops: 1 }]), "Aundh"),
     PricingValidationError,
   );
   assert.throws(
     () => calculateOrderPricing(bowl([{ name: "Rice", category: "unknown", scoops: 1 }]), "Aundh"),
     PricingValidationError,
   );
-});
-
-test("rejects invalid scoop quantities and invalid vegetable selections", () => {
   assert.throws(
     () => calculateOrderPricing(bowl([{ name: "Rice", category: "base", scoops: 0.5 }]), "Aundh"),
     PricingValidationError,
   );
+});
+
+test("rejects unavailable or unpriced item selections", () => {
+  const unavailableCatalogue: MenuPricingCatalog = {
+    ...DEFAULT_MENU_CATALOG,
+    categories: DEFAULT_MENU_CATALOG.categories.map((category) =>
+      category.id === "protein"
+        ? { ...category, items: ["Chipotle Paneer"], itemPrices: { "Chipotle Paneer": 55 } }
+        : category,
+    ),
+  };
+
   assert.throws(
-    () => calculateOrderPricing(bowl([{ name: "Veggie Scoop", category: "veggies", scoops: 1, veggieSelection: ["Unknown"] }]), "Aundh"),
+    () => calculateOrderPricing(bowl([{ name: "Garlic Roast Chicken", category: "protein", scoops: 1 }]), "Aundh", unavailableCatalogue),
+    PricingValidationError,
+  );
+
+  const unpricedCatalogue: MenuPricingCatalog = {
+    ...DEFAULT_MENU_CATALOG,
+    categories: DEFAULT_MENU_CATALOG.categories.map((category) =>
+      category.id === "base"
+        ? { ...category, itemPrices: { ...category.itemPrices, Rice: Number.NaN } }
+        : category,
+    ),
+  };
+  assert.throws(
+    () => calculateOrderPricing(bowl([{ name: "Rice", category: "base", scoops: 1 }]), "Aundh", unpricedCatalogue),
     PricingValidationError,
   );
 });
 
-test("supports independently adjusted half-scoop bean lines and rejects repeated bean entries", () => {
-  const result = calculateOrderPricing(
-    bowl([
-      { name: "Chickpeas", category: "beans", scoops: 0.5 },
-      { name: "Kidney Beans", category: "beans", scoops: 1.5 },
-    ]),
-    "Aundh",
-  );
-  assert.equal(result.itemsSubtotal, 60);
-
-  assert.throws(
-    () => calculateOrderPricing(bowl([
-      { name: "Chickpeas", category: "beans", scoops: 1 },
-      { name: "Kidney Beans", category: "beans", scoops: 1 },
-      { name: "Chickpeas", category: "beans", scoops: 1 },
-    ]), "Aundh"),
-    PricingValidationError,
-  );
-});
-
-test("rejects unsupported delivery areas", () => {
-  assert.throws(
-    () => calculateOrderPricing(bowl([{ name: "Rice", category: "base", scoops: 1 }]), "Mumbai"),
-    PricingValidationError,
-  );
-});
-
-test("uses the configured delivery fee for every listed area", () => {
+test("preserves the configured delivery fees and rejects unsupported areas", () => {
   const freeAreas = [
     "Shivajinagar", "Aundh", "Baner", "Balewadi", "Pashan",
     "Pimple Saudagar", "Pimple Nilakh", "Bopodi", "Pune University",
@@ -112,44 +130,48 @@ test("uses the configured delivery fee for every listed area", () => {
     assert.equal(calculateOrderPricing(bowl([{ name: "Rice", category: "base", scoops: 1 }]), area).deliveryCharge, 50);
   }
   assert.equal(calculateOrderPricing(bowl([{ name: "Rice", category: "base", scoops: 1 }]), "Other").deliveryCharge, 60);
+  assert.throws(
+    () => calculateOrderPricing(bowl([{ name: "Rice", category: "base", scoops: 1 }]), "Mumbai"),
+    PricingValidationError,
+  );
 });
 
-test("the shared menu API exposes the same server-owned categories and scoop prices used by checkout", () => {
+test("shared fallback catalogue matches the confirmed final menu exactly", () => {
   const catalogue = getPublicMenuCatalog();
-  const base = catalogue.categories.find((category) => category.id === "base");
-  const protein = catalogue.categories.find((category) => category.id === "protein");
-  const veggies = catalogue.categories.find((category) => category.id === "veggies");
-
-  assert.equal(base?.pricePerScoop, 40);
-  assert.ok(base?.items.includes("Rice"));
-  assert.equal(protein?.pricePerScoop, 59);
-  assert.ok(protein?.items.includes("Paneer"));
-  assert.equal(veggies?.pricePerScoop, 40);
-  assert.ok(veggies?.items.includes("Broccoli"));
-  assert.ok(catalogue.deliveryAreas.some((area) => area.name === "Camp" && area.deliveryCharge === 50));
-  assert.equal(catalogue.signatureBowls.find((bowl) => bowl.id === "continental")?.price, 289);
-  assert.ok(catalogue.signatureBowls.some((bowl) => bowl.name === "Burrito Bowl"));
+  assert.deepEqual(catalogue.categories.map((category) => category.id), ["base", "protein"]);
+  assert.deepEqual(catalogue.categories[0].items, [
+    "Rice", "Brown Rice", "Lettuce", "Wrap", "Sub", "Pasta", "Quinoa", "Hummus", "Mashed Potato",
+  ]);
+  assert.deepEqual(catalogue.categories[0].itemPrices, {
+    Rice: 35, "Brown Rice": 45, Lettuce: 50, Wrap: 35, Sub: 40, Pasta: 80, Quinoa: 80, Hummus: 100, "Mashed Potato": 100,
+  });
+  assert.deepEqual(catalogue.categories[1].items, [
+    "Garlic Roast Chicken", "Chipotle Chicken", "Garlic Roast Paneer", "Chipotle Paneer",
+  ]);
+  assert.deepEqual(catalogue.categories[1].itemPrices, {
+    "Garlic Roast Chicken": 40, "Chipotle Chicken": 55, "Garlic Roast Paneer": 40, "Chipotle Paneer": 55,
+  });
+  assert.equal(catalogue.signatureBowls.length, 0);
 });
 
-test("NC valuation uses the same authoritative menu prices and saves item snapshots", () => {
+test("NC valuation uses the same item prices and saves menu snapshots", () => {
   const result = calculateNcMenuPricing([
-    { name: "Rice", category: "base", scoops: 1 },
-    { name: "Chicken", category: "protein", scoops: 1 },
-    { name: "Veggie Scoop", category: "veggies", scoops: 1, veggieSelection: ["Carrot", "Corn"] },
-    { name: "Chickpeas", category: "beans", scoops: 0.5 },
-    { name: "Kidney Beans", category: "beans", scoops: 0.5 },
+    { name: "Brown Rice", category: "base", scoops: 1 },
+    { name: "Garlic Roast Chicken", category: "protein", scoops: 2 },
+    { name: "Chipotle Paneer", category: "protein", scoops: 1 },
   ]);
 
-  assert.equal(result.totalMenuValue, 169);
-  assert.equal(result.items[0].unitPrice, 40);
-  assert.equal(result.items[1].unitPrice, 59);
-  assert.deepEqual(result.items[2].selectedOptions, ["Carrot", "Corn"]);
-  assert.equal(result.items[2].lineValue, 40);
+  assert.equal(result.totalMenuValue, 180);
+  assert.equal(result.items[0].unitPrice, 45);
+  assert.equal(result.items[1].unitPrice, 40);
+  assert.equal(result.items[1].lineValue, 80);
+  assert.equal(result.items[2].unitPrice, 55);
+  assert.equal(result.items[2].categoryNameSnapshot, "Protein");
 });
 
-test("NC valuation rejects unknown menu selections and invalid quantities", () => {
+test("NC valuation rejects removed or invalid selections", () => {
   assert.throws(
-    () => calculateNcMenuPricing([{ name: "Truffle", category: "protein", scoops: 1 }]),
+    () => calculateNcMenuPricing([{ name: "Chicken", category: "protein", scoops: 1 }]),
     PricingValidationError,
   );
   assert.throws(

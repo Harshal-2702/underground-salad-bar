@@ -672,3 +672,69 @@ model NCConsumptionItem {
   @@index([itemNameSnapshot])
   @@index([categoryIdSnapshot])
 }
+
+enum MenuPricingMode {
+  CATEGORY_SCOOP
+  ITEM_SCOOP
+  FIXED_ITEM
+}
+
+enum MenuSelectionMode {
+  STANDARD
+  VEGETABLE_MIX
+  HALF_SCOOP_PAIR
+  FIXED_ITEM
+}
+
+model MenuCategory {
+  id             String            @id @default(cuid())
+  code           String            @unique @db.VarChar(40)
+  name           String            @db.VarChar(100)
+  subtitle       String            @default("") @db.VarChar(180)
+  note           String?           @db.VarChar(255)
+  pricingMode    MenuPricingMode   @default(CATEGORY_SCOOP)
+  selectionMode  MenuSelectionMode @default(STANDARD)
+  pricePerScoop  Decimal?          @db.Decimal(10, 2)
+  maxSelections  Int?
+  isActive       Boolean           @default(true)
+  sortOrder      Int               @default(0)
+  createdAt      DateTime          @default(now()) @db.Timestamp(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamp(3)
+
+  items MenuItem[]
+
+  @@index([isActive, sortOrder])
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  categoryId  String
+  name        String   @db.VarChar(120)
+  price       Decimal? @db.Decimal(10, 2)
+  tagline     String?  @db.VarChar(180)
+  description String?  @db.Text
+  tag         String?  @db.VarChar(60)
+  tagColor    String?  @db.VarChar(20)
+  accentColor String?  @db.VarChar(20)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamp(3)
+  updatedAt   DateTime @updatedAt @db.Timestamp(3)
+
+  category MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([categoryId, name])
+  @@index([categoryId, isActive, sortOrder])
+}
+
+model MenuDeliveryArea {
+  id             String   @id @default(cuid())
+  name           String   @unique @db.VarChar(100)
+  deliveryCharge Decimal  @db.Decimal(10, 2)
+  isActive       Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamp(3)
+  updatedAt      DateTime @updatedAt @db.Timestamp(3)
+
+  @@index([isActive, sortOrder])
+}

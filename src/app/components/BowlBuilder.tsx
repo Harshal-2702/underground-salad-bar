@@ -171,7 +171,13 @@ function RealisticBowlPreview({ selectedItems, selectedVeggies, veggieScoops }: 
 }
 
 export function BowlBuilder({ isOpen, onClose, onAddToCart }: BowlBuilderProps) {
-  const [menuCategories, setMenuCategories] = useState<Array<{id:string;name:string;subtitle:string;pricePerScoop:number;items:string[];note?:string|null}>>([]);
+  const [menuCategories, setMenuCategories] = useState<Array<{
+    id:string; name:string; subtitle:string; pricePerScoop:number; items:string[];
+    note?:string|null; pricingMode?: "CATEGORY_SCOOP" | "ITEM_SCOOP" | "FIXED_ITEM";
+    selectionMode?: "STANDARD" | "VEGETABLE_MIX" | "HALF_SCOOP_PAIR" | "FIXED_ITEM";
+    itemPrices?: Record<string, number>;
+    maxSelections?: number | null;
+  }>>([]);
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState("");
   const categories = menuCategories;
@@ -197,6 +203,14 @@ export function BowlBuilder({ isOpen, onClose, onAddToCart }: BowlBuilderProps) 
   if (menuError || categories.length === 0) return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40"><div className="rounded-2xl bg-white px-8 py-6 text-sm text-red-700">{menuError || "The current menu is unavailable."}</div></div>;
 
   const currentCategory = categories[currentStep];
+  const unitPriceFor = (categoryId: string, itemName: string) => {
+    const category = categories.find((entry) => entry.id === categoryId);
+    if (!category) return 0;
+    if (category.selectionMode === "VEGETABLE_MIX" || category.pricingMode === "CATEGORY_SCOOP") return category.pricePerScoop ?? 0;
+    return category.itemPrices?.[itemName] ?? 0;
+  };
+  const veggieCategory = categories.find((category) => category.selectionMode === "VEGETABLE_MIX");
+  const veggieCategoryId = veggieCategory?.id ?? "veggies";
 
  const handleVeggieToggle = (name: string) => {
   setSelectedVeggies(prev => {
@@ -221,189 +235,71 @@ export function BowlBuilder({ isOpen, onClose, onAddToCart }: BowlBuilderProps) 
 };
 
 const handleAddItem = (itemName: string) => {
-  // ===== SPECIAL LOGIC FOR BEANS =====
-  if (currentCategory.id === "beans") {
-    const beanItems = selectedItems.filter(i => i.category === "beans");
-    const clickedBean = beanItems.find(i => i.name === itemName);
+  const pairMode = currentCategory.selectionMode === "HALF_SCOOP_PAIR";
+  const categoryId = currentCategory.id;
+  const existing = selectedItems.find((item) => item.name === itemName && item.category === categoryId);
 
-    // First bean
-    if (beanItems.length === 0) {
-      setSelectedItems(prev => [
-        ...prev,
-        {
-          id: `beans-${itemName}-${Date.now()}`,
+  if (!pairMode) {
+    setSelectedItems((current) => existing
+      ? current.map((item) => item.id === existing.id ? { ...item, scoops: item.scoops + 1 } : item)
+      : [...current, {
+          id: `${categoryId}-${itemName}-${Date.now()}`,
           name: itemName,
-          category: "beans",
-          price: currentCategory.pricePerScoop,
+          category: categoryId,
+          price: unitPriceFor(categoryId, itemName),
           scoops: 1,
-        },
-      ]);
-      return;
-    }
-
-    // Second bean selected for the first time
-    if (!clickedBean && beanItems.length === 1) {
-      setSelectedItems(prev =>
-        prev.flatMap(item => {
-          if (item.category !== "beans") return item;
-
-          return {
-            ...item,
-            scoops: 0.5,
-          };
-        }).concat({
-          id: `beans-${itemName}-${Date.now()}`,
-          name: itemName,
-          category: "beans",
-          price: currentCategory.pricePerScoop,
-          scoops: 0.5,
-        })
-      );
-
-      return;
-    }
-
-    // Already two beans selected
-    if (beanItems.length === 2) {
-      setSelectedItems(prev =>
-        prev.map(item =>
-          item.category === "beans"
-            ? {
-                ...item,
-                scoops: item.scoops + 0.5,
-              }
-            : item
-        )
-      );
-
-      return;
-    }
-
-    // One bean selected and clicking same bean
-    if (beanItems.length === 1 && clickedBean) {
-      setSelectedItems(prev =>
-        prev.map(item =>
-          item.id === clickedBean.id
-            ? {
-                ...item,
-                scoops: item.scoops + 1,
-              }
-            : item
-        )
-      );
-
-      return;
-    }
-  }
-
-  // ===== NORMAL ITEMS =====
-  const existing = selectedItems.find(
-    i => i.name === itemName && i.category === currentCategory.id
-  );
-
-  if (existing) {
-    setSelectedItems(prev =>
-      prev.map(i =>
-        i.id === existing.id
-          ? {
-              ...i,
-              scoops: i.scoops + 1,
-            }
-          : i
-      )
-    );
-  } else {
-    setSelectedItems(prev => [
-      ...prev,
-      {
-        id: `${currentCategory.id}-${itemName}-${Date.now()}`,
-        name: itemName,
-        category: currentCategory.id,
-        price: currentCategory.pricePerScoop,
-        scoops: 1,
-      },
-    ]);
-  }
-};
-
-const handleRemoveItem = (itemId: string) => {
-  const item = selectedItems.find(i => i.id === itemId);
-  if (!item) return;
-
-  // ===== SPECIAL LOGIC FOR BEANS =====
-  if (item.category === "beans") {
-    const beanItems = selectedItems.filter(i => i.category === "beans");
-
-    // Only one bean
-    if (beanItems.length === 1) {
-      if (item.scoops > 1) {
-        setSelectedItems(prev =>
-          prev.map(i =>
-            i.id === itemId
-              ? {
-                  ...i,
-                  scoops: i.scoops - 1,
-                }
-              : i
-          )
-        );
-      } else {
-        setSelectedItems(prev => prev.filter(i => i.id !== itemId));
-      }
-
-      return;
-    }
-
-    // Two beans selected
-
-    // If currently 0.5 each, removing one should leave the other at 1 scoop
-    if (beanItems.every(b => b.scoops === 0.5)) {
-      setSelectedItems(prev =>
-        prev
-          .filter(i => i.id !== itemId)
-          .map(i =>
-            i.category === "beans"
-              ? {
-                  ...i,
-                  scoops: 1,
-                }
-              : i
-          )
-      );
-
-      return;
-    }
-
-    // Reduce both together
-    setSelectedItems(prev =>
-      prev.map(i =>
-        i.category === "beans"
-          ? {
-              ...i,
-              scoops: i.scoops - 0.5,
-            }
-          : i
-      )
-    );
-
+        }]);
     return;
   }
 
-  // ===== NORMAL ITEMS =====
-  if (item.scoops > 1) {
-    setSelectedItems(prev =>
-      prev.map(i =>
-        i.id === itemId
-          ? {
-              ...i,
-              scoops: i.scoops - 1,
-            }
-          : i
-      )
-    );
-  } else {
-    setSelectedItems(prev => prev.filter(i => i.id !== itemId));
+  const pairItems = selectedItems.filter((item) => item.category === categoryId);
+  const maxSelections = currentCategory.maxSelections ?? 2;
+  if (existing) {
+    setSelectedItems((current) => pairItems.length === 1
+      ? current.map((item) => item.id === existing.id ? { ...item, scoops: item.scoops + 1 } : item)
+      : current.map((item) => item.category === categoryId ? { ...item, scoops: item.scoops + 0.5 } : item));
+    return;
   }
+  if (pairItems.length >= maxSelections) return;
+
+  const newItem: BowlItem = {
+    id: `${categoryId}-${itemName}-${Date.now()}`,
+    name: itemName,
+    category: categoryId,
+    price: unitPriceFor(categoryId, itemName),
+    scoops: pairItems.length === 1 ? 0.5 : 1,
+  };
+  setSelectedItems((current) => pairItems.length === 1
+    ? current.map((item) => item.category === categoryId ? { ...item, scoops: 0.5 } : item).concat(newItem)
+    : [...current, newItem]);
+};
+
+const handleRemoveItem = (itemId: string) => {
+  const item = selectedItems.find((entry) => entry.id === itemId);
+  if (!item) return;
+  const category = categories.find((entry) => entry.id === item.category);
+
+  if (category?.selectionMode === "HALF_SCOOP_PAIR") {
+    const pairItems = selectedItems.filter((entry) => entry.category === item.category);
+    if (pairItems.length === 1) {
+      setSelectedItems((current) => item.scoops > 1
+        ? current.map((entry) => entry.id === itemId ? { ...entry, scoops: entry.scoops - 1 } : entry)
+        : current.filter((entry) => entry.id !== itemId));
+      return;
+    }
+    if (pairItems.every((entry) => entry.scoops === 0.5)) {
+      setSelectedItems((current) => current.filter((entry) => entry.id !== itemId).map((entry) =>
+        entry.category === item.category ? { ...entry, scoops: 1 } : entry));
+      return;
+    }
+    setSelectedItems((current) => current.map((entry) =>
+      entry.category === item.category ? { ...entry, scoops: entry.scoops - 0.5 } : entry));
+    return;
+  }
+
+  setSelectedItems((current) => item.scoops > 1
+    ? current.map((entry) => entry.id === itemId ? { ...entry, scoops: entry.scoops - 1 } : entry)
+    : current.filter((entry) => entry.id !== itemId));
 };
 
   const getItemScoops = (itemName: string) =>
@@ -413,15 +309,15 @@ const calculateTotal = (items: BowlItem[]) =>
   items.reduce((sum, item) => sum + item.price * item.scoops, 0);
 
 const getCurrentSelection = () => {
-  if (currentStep !== 2) return selectedItems;
+  if (currentCategory.selectionMode !== "VEGETABLE_MIX") return selectedItems;
 
-  const currentItems = selectedItems.filter(item => item.category !== 'veggies');
+  const currentItems = selectedItems.filter(item => item.category !== veggieCategoryId);
   if (veggieScoops > 0 && selectedVeggies.length > 0) {
     currentItems.push({
       id: 'current-veggie-preview',
       name: 'Veggie Scoop',
-      category: 'veggies',
-      price: menuCategories[2].pricePerScoop,
+      category: veggieCategoryId,
+      price: unitPriceFor(veggieCategoryId, "Veggie Scoop"),
       scoops: veggieScoops,
       veggieSelection: selectedVeggies,
     });
@@ -432,14 +328,14 @@ const getCurrentSelection = () => {
 const calculateCurrentTotal = () => calculateTotal(getCurrentSelection());
 
   const saveVeggies = () => {
-    if (currentStep !== 2) return;
+    if (currentCategory.selectionMode !== "VEGETABLE_MIX") return;
 
     const veggieItem: BowlItem | null = veggieScoops > 0 && selectedVeggies.length > 0
       ? {
           id: `veggies-${Date.now()}`,
           name: 'Veggie Scoop',
-          category: 'veggies',
-          price: 40,
+          category: veggieCategoryId,
+          price: unitPriceFor(veggieCategoryId, "Veggie Scoop"),
           scoops: veggieScoops,
           veggieSelection: selectedVeggies,
         }
@@ -448,7 +344,7 @@ const calculateCurrentTotal = () => calculateTotal(getCurrentSelection());
     // Always remove the previous veggie line first, including when the user
     // clears every selected vegetable before moving to the next step.
     setSelectedItems(prev => [
-      ...prev.filter(item => item.category !== 'veggies'),
+      ...prev.filter(item => item.category !== veggieCategoryId),
       ...(veggieItem ? [veggieItem] : []),
     ]);
   };
@@ -458,16 +354,16 @@ const calculateCurrentTotal = () => calculateTotal(getCurrentSelection());
 
   const handleAddToCart = () => {
     let finalItems = [...selectedItems];
-    if (currentStep === 2) {
+    if (currentCategory.selectionMode === "VEGETABLE_MIX") {
       // Rebuild the veggie line from the current selection so removed veggies
       // cannot remain in the cart as a stale ingredient line.
-      finalItems = finalItems.filter(item => item.category !== 'veggies');
+      finalItems = finalItems.filter(item => item.category !== veggieCategoryId);
       if (veggieScoops > 0 && selectedVeggies.length > 0) {
         finalItems.push({
           id: `veggies-${Date.now()}`,
           name: 'Veggie Scoop',
-          category: 'veggies',
-          price: 40,
+          category: veggieCategoryId,
+          price: unitPriceFor(veggieCategoryId, "Veggie Scoop"),
           scoops: veggieScoops,
           veggieSelection: selectedVeggies,
         });
@@ -548,18 +444,18 @@ const handleClose = () => {
           <div className="flex-1 overflow-y-auto p-5 lg:p-7">
             <div className="mb-5">
               <p className="font-['Sora'] text-[#1A1209]/50 text-sm">
-                ₹{currentCategory.pricePerScoop} per scoop
+                {currentCategory.pricingMode && currentCategory.pricingMode !== "CATEGORY_SCOOP" ? "Item-specific prices" : "₹" + currentCategory.pricePerScoop + " per scoop"}
                 {currentCategory.note && <span className="ml-2 text-[#E98A15] font-semibold">· {currentCategory.note}</span>}
               </p>
             </div>
 
             {/* Veggie step */}
-            {currentCategory.id === 'veggies' ? (
+            {currentCategory.selectionMode === 'VEGETABLE_MIX' ? (
               <div>
                 <div className="flex items-center justify-between bg-white rounded-2xl px-5 py-4 border border-[#1A1209]/8 mb-5">
                   <div>
                     <p className="font-['Sora'] font-semibold text-[#1F3D2B] text-sm">Veggie scoops</p>
-                    <p className="font-['Sora'] text-[#1A1209]/50 text-xs">₹{veggieScoops * 40} total</p>
+                    <p className="font-['Sora'] text-[#1A1209]/50 text-xs">₹{veggieScoops * unitPriceFor(veggieCategoryId, "Veggie Scoop")} total</p>
                   </div>
                   <div className="flex items-center gap-4">
                     <button onClick={() => setVeggieScoops(v => Math.max(0, v - 1))} disabled={veggieScoops === 0}
@@ -625,7 +521,7 @@ const handleClose = () => {
                       <div className="p-3">
                         <p className={`font-['Sora'] font-semibold text-sm mb-2 ${scoops > 0 ? 'text-[#1F3D2B]' : 'text-[#1A1209]'}`}>{item}</p>
                         <div className="flex items-center justify-between">
-                          <span className="font-['Sora'] text-xs text-[#1A1209]/40">₹{currentCategory.pricePerScoop}</span>
+                          <span className="font-['Sora'] text-xs text-[#1A1209]/40">₹{unitPriceFor(currentCategory.id, item)}</span>
                           {scoops > 0 ? (
                             <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
                               <button onClick={() => itemObj && handleRemoveItem(itemObj.id)}
