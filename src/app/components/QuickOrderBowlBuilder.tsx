@@ -65,7 +65,7 @@ const FOOD_COLOR: Record<string, string> = {
 };
 
 const INGREDIENT_SPRITE = "/quick-order-ingredient-sprite.webp";
-const SPRITE_TILE = 72;
+const SPRITE_TILE = 56;
 const SPRITE_MAP: Record<string, [number, number]> = {
   "Rice": [0, 0],
   "Brown Rice": [1, 0],
