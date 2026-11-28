@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, CheckCircle2, Minus, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { API_URL } from "../config";
 import type { Bowl, BowlItem } from "./BowlBuilder";
+import QuickOrderBowlBuilder from "./QuickOrderBowlBuilder";
 import "./QuickOrderPage.css";
 
 type CategoryDefinition = {
@@ -35,14 +36,6 @@ type CustomerForm = {
   address: string;
   area: string;
   city: "Pune";
-};
-
-const CATEGORY_META: Record<string, { icon: string; helper: string }> = {
-  base: { icon: "🌾", helper: "Start with your favourite foundation." },
-  protein: { icon: "🔥", helper: "Pick one, or mix your favourites." },
-  veggies: { icon: "🥬", helper: "Mix as many varieties as you like in each scoop." },
-  beans: { icon: "🫘", helper: "Add a little extra goodness. Up to two varieties." },
-  dressing: { icon: "✨", helper: "Finish it with something delicious." },
 };
 
 const INITIAL_FORM: CustomerForm = {
@@ -92,7 +85,6 @@ function QuickOrderField({
 export function QuickOrderPage() {
   const [form, setForm] = useState<CustomerForm>(INITIAL_FORM);
   const [categories, setCategories] = useState<readonly CategoryDefinition[]>([]);
-  const [signatureBowls, setSignatureBowls] = useState<readonly SignatureBowl[]>([]);
   const [deliveryAreas, setDeliveryAreas] = useState<Array<{name:string;deliveryCharge:number}>>([]);
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState("");
@@ -131,7 +123,6 @@ export function QuickOrderPage() {
       .then((catalogue) => {
         if (!active) return;
         if (Array.isArray(catalogue.categories) && catalogue.categories.length) setCategories(catalogue.categories);
-        if (Array.isArray(catalogue.signatureBowls)) setSignatureBowls(catalogue.signatureBowls);
         if (Array.isArray(catalogue.deliveryAreas) && catalogue.deliveryAreas.length) setDeliveryAreas(catalogue.deliveryAreas);
         if (!Array.isArray(catalogue.categories) || !catalogue.categories.length) setMenuError("The shared menu has no active categories.");
       })
@@ -268,19 +259,6 @@ export function QuickOrderPage() {
     setFormError("");
   };
 
-  const addSignatureBowl = (item: SignatureBowl) => {
-    if (draftBowlItems.length > 0 || editingBowlId) {
-      setFormError("Save your current bowl or cancel the edit before adding a signature bowl.");
-      return;
-    }
-    setBowls((current) => [...current, {
-      id: makeId("bowl"),
-      items: [{ id: makeId("item"), name: item.name, category: "signature", price: item.price, scoops: 1 }],
-      total: item.price,
-    }]);
-    setFormError("");
-  };
-
   const editBowl = (bowl: Bowl) => {
     setDraftItems(bowl.items.filter((item) => item.category !== veggieCategoryId).map((item) => ({ ...item })));
     const veggie = bowl.items.find((item) => item.category === veggieCategoryId);
@@ -355,10 +333,6 @@ export function QuickOrderPage() {
     }
   };
 
-  const menuSections = categories.map((category) => ({
-    ...category,
-    ...(CATEGORY_META[category.id] ?? { icon: "🥗", helper: "Choose the ingredients you enjoy." }),
-  }));
   const savedItemCount = bowls.length;
 
   if (placedOrder) {
@@ -383,40 +357,62 @@ export function QuickOrderPage() {
   }
 
   return (
-    <main className="qo-page">
-      <div className="qo-topbar">
+    <main className="qo-page qo-page-counter">
+      <div className="qo-topbar qob-topbar">
         <a href="/" className="qo-brand-lockup" aria-label="Underground Salad Bar home">
           <span className="qo-brand-mark">USB</span>
           <span><strong>UNDERGROUND</strong><small>SALAD BAR · PUNE</small></span>
         </a>
-        <span className="qo-top-note"><Sparkles size={15} /> MADE FRESH. MADE YOURS.</span>
+        <span className="qo-top-note">THE BUILD YOUR BOWL COUNTER</span>
+        <a className="qob-top-home" href="/">Back to Underground <ArrowRight size={14}/></a>
       </div>
 
-      <section className="qo-hero">
-        <div className="qo-hero-copy">
-          <span className="qo-eyebrow"><i/> THE QUICK ORDER CLUB</span>
-          <h1>Your bowl.<br/><em>Your rules.</em></h1>
-          <p>Skip the scroll. Build your bowl, pick your delivery spot, and we’ll take it from there.</p>
-          <div className="qo-hero-pills"><span>🥬 Fresh picks</span><span>🥣 Built by you</span><span>📍 Delivered in Pune</span></div>
-        </div>
-        <div className="qo-hero-art" aria-hidden="true">
-          <div className="qo-art-sun"/>
-          <div className="qo-art-bowl"><span>🥗</span></div>
-          <span className="qo-art-leaf leaf-one">✳</span><span className="qo-art-leaf leaf-two">✦</span>
-          <span className="qo-art-sticker">GOOD<br/>MOOD<br/>FOOD</span>
-        </div>
+      <section id="qo-menu" className="qob-main-section">
+        {menuLoading ? (
+          <div className="qob-load-state"><span className="qob-loading-pulse"/> Loading today's menu…
+          </div>
+        ) : menuError ? (
+          <p className="qo-form-error" role="alert">{menuError}</p>
+        ) : (
+          <QuickOrderBowlBuilder
+            categories={categories}
+            draftItems={draftItems}
+            selectedVeggies={selectedVeggies}
+            veggieScoops={veggieScoops}
+            total={draftTotal}
+            editing={Boolean(editingBowlId)}
+            onChangeIngredient={changeIngredient}
+            onChangeVeggieScoops={(direction) => setVeggieScoops((value) => Math.max(1, Math.min(10, value + direction)))}
+            onSave={saveDraftBowl}
+            onClear={clearDraft}
+            formatMoney={formatMoney}
+          />
+        )}
+
+        {formError && <p className="qo-form-error" role="alert">{formError}</p>}
+        {bowls.length > 0 && <div className="qo-saved-bowls qob-saved-bowls">
+          <div className="qo-saved-heading"><div><span>YOUR ORDER SO FAR</span><h3>{bowls.length} bowl{bowls.length !== 1 ? "s" : ""} in the making</h3></div><button type="button" className="qo-add-another" onClick={() => {
+            if (draftBowlItems.length > 0 || editingBowlId) {
+              setFormError("Save your current bowl or cancel the edit before starting another.");
+              return;
+            }
+            clearDraft();
+            document.getElementById("qo-menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}><Plus size={15}/> Add another bowl</button></div>
+          <div className="qo-bowl-list">
+            {bowls.map((bowl, index) => <article className="qo-bowl-card" key={bowl.id}>
+              <div className="qo-bowl-card-top"><div><span>🥣 BOWL {index + 1}</span><strong>{formatMoney(bowl.total)}</strong></div><div>{bowl.items.some((item) => item.category !== veggieCategoryId) && <button type="button" onClick={() => editBowl(bowl)}>Edit</button>}<button type="button" onClick={() => duplicateBowl(bowl)}>Duplicate</button><button type="button" aria-label={"Remove bowl " + (index + 1)} onClick={() => setBowls((current) => current.filter((item) => item.id !== bowl.id))}><Trash2 size={15}/></button></div></div>
+              <p>{bowl.items.map((item) => item.category === veggieCategoryId ? item.veggieSelection?.join(", ") + " · " + item.scoops + " veggie scoop" + (item.scoops !== 1 ? "s" : "") : item.name + (item.scoops !== 1 ? " × " + item.scoops : "")).join(" · ")}</p>
+            </article>)}
+          </div>
+        </div>}
+        {errors.bowls && <p className="qo-field-error qo-bowl-error">{errors.bowls}</p>}
       </section>
-
-      <div className="qo-step-strip">
-        <span><b>01</b> Your details</span><i/>
-        <span><b>02</b> Build your bowl</span><i/>
-        <span><b>03</b> Order summary</span>
-      </div>
 
       <section id="qo-details" className="qo-section">
         <div className="qo-section-heading">
-          <div><span className="qo-section-number">01</span><h2>First, where to?</h2></div>
-          <p>Just the essentials. We’ll handle the delicious part.</p>
+          <div><span className="qo-section-number">02</span><h2>Now, where should we bring it?</h2></div>
+          <p>Your bowl comes first. These details get it to your door.</p>
         </div>
         <div className="qo-panel">
           <div className="qo-form-grid">
@@ -440,99 +436,6 @@ export function QuickOrderPage() {
           </div>
           <p className="qo-form-footnote"><Check size={14}/> Your details are only used to prepare and deliver this order.</p>
         </div>
-      </section>
-
-      <section id="qo-menu" className="qo-section">
-        <div className="qo-section-heading">
-          <div><span className="qo-section-number">02</span><h2>Let’s build something good.</h2></div>
-          <p>Pick your ingredients. Every scoop adds to your bowl.</p>
-        </div>
-        <div className="qo-menu-intro">
-          <div><strong>{editingBowlId ? "Editing your bowl" : "The build-your-own menu"}</strong><span>Fresh combinations, made your way.</span></div>
-          <span className="qo-price-note">Live price estimate · final price confirmed at checkout</span>
-        </div>
-
-        {menuLoading ? <p className="qo-menu-intro">Loading the current menu…</p> : menuError ? <p className="qo-form-error">{menuError}</p> : <div className="qo-menu-groups">
-          {signatureBowls.length > 0 && <section className="qo-category-panel">
-            <div className="qo-category-heading"><div className="qo-category-icon">⭐</div><div><span>CHEF FAVOURITES</span><h3>Signature bowls</h3><p>Ready-made favourites from our kitchen.</p></div></div>
-            <div className="qo-ingredient-grid">
-              {signatureBowls.map((item) => <article className="qo-ingredient-card" key={item.id}>
-                <div className="qo-ingredient-name"><span>{item.name}</span>{item.tag && <small>{item.tag}</small>}</div>
-                <p>{item.description}</p>
-                <div className="qo-ingredient-bottom"><small>{formatMoney(item.price)} <em>/ bowl</em></small><button type="button" className="qo-add-button" onClick={() => addSignatureBowl(item)}><Plus size={14}/> Add</button></div>
-              </article>)}
-            </div>
-          </section>}
-          {menuSections.map((category, index) => (
-            <section className="qo-category-panel" key={category.id}>
-              <div className="qo-category-heading">
-                <div className="qo-category-icon">{category.icon}</div>
-                <div><span>STEP {String(index + 1).padStart(2, "0")}</span><h3>{category.name}</h3><p>{category.helper}</p></div>
-                <strong>{category.pricingMode === "CATEGORY_SCOOP" || category.selectionMode === "VEGETABLE_MIX" ? formatMoney(category.pricePerScoop) + " / scoop" : "Individual item prices"}</strong>
-              </div>
-
-              {category.selectionMode === "VEGETABLE_MIX" ? (
-                <>
-                  <div className="qo-veggie-grid">
-                    {category.items.map((item) => {
-                      const active = selectedVeggies.includes(item);
-                      return <button type="button" key={item} className={"qo-veggie-chip " + (active ? "is-selected" : "")} onClick={() => changeIngredient(category.id, item, active ? -1 : 1)} aria-pressed={active}>
-                        <span className="qo-chip-check">{active ? <Check size={14}/> : <Plus size={14}/>}</span>{item}
-                      </button>;
-                    })}
-                  </div>
-                  {selectedVeggies.length > 0 && <div className="qo-veggie-scoop-row"><span>{selectedVeggies.length} veggie varieties picked</span><div><button type="button" onClick={() => setVeggieScoops((value) => Math.max(1, value - 1))} aria-label="Remove veggie scoop"><Minus size={14}/></button><strong>{veggieScoops} scoop{veggieScoops !== 1 ? "s" : ""}</strong><button type="button" onClick={() => setVeggieScoops((value) => Math.min(10, value + 1))} aria-label="Add veggie scoop"><Plus size={14}/></button></div></div>}
-                </>
-              ) : (
-                <div className="qo-ingredient-grid">
-                  {category.items.map((item) => {
-                    const selection = draftItems.find((selected) => selected.category === category.id && selected.name === item);
-                    const quantity = selection?.scoops ?? 0;
-                    const beanLimit = category.selectionMode === "HALF_SCOOP_PAIR" && !selection && draftItems.filter((selected) => selected.category === category.id).length >= (category.maxSelections ?? 2);
-                    return <article className={"qo-ingredient-card " + (quantity > 0 ? "is-selected" : "")} key={item}>
-                      <div className="qo-ingredient-name"><span>{item}</span>{quantity > 0 && <i><Check size={12}/></i>}</div>
-                      <div className="qo-ingredient-bottom"><small>{formatMoney(unitPriceFor(category.id, item))} <em>/ scoop</em></small>
-                        {quantity > 0 ? <div className="qo-quantity-control">
-                          <button type="button" onClick={() => changeIngredient(category.id, item, -1)} aria-label={"Remove " + item}><Minus size={13}/></button>
-                          <b>{quantity}</b>
-                          <button type="button" onClick={() => changeIngredient(category.id, item, 1)} aria-label={"Add " + item}><Plus size={13}/></button>
-                        </div> : <button type="button" className="qo-add-button" disabled={beanLimit} onClick={() => changeIngredient(category.id, item, 1)}><Plus size={14}/> Add</button>}
-                      </div>
-                    </article>;
-                  })}
-                </div>
-              )}
-              {category.selectionMode === "HALF_SCOOP_PAIR" && <p className="qo-category-footnote">{category.note ?? "Choose up to " + (category.maxSelections ?? 2) + " options. The first scoop is split evenly when you choose two."}</p>}
-              {category.selectionMode === "VEGETABLE_MIX" && <p className="qo-category-footnote">{category.note ?? "Your selected varieties are mixed together in one scoop."} Add extra scoops if you’re feeling hungry.</p>}
-            </section>
-          ))}
-        </div>}
-
-        <div className="qo-draft-footer">
-          <div><span>THIS BOWL’S ESTIMATE</span><strong>{formatMoney(draftTotal)}</strong><small>{draftBowlItems.length} ingredient line{draftBowlItems.length !== 1 ? "s" : ""} selected</small></div>
-          <div className="qo-draft-actions">
-            {editingBowlId && <button type="button" className="qo-button qo-button-ghost" onClick={clearDraft}>Cancel edit</button>}
-            <button type="button" className="qo-button qo-button-primary" onClick={saveDraftBowl} disabled={draftBowlItems.length === 0}>{editingBowlId ? "Save bowl changes" : "Add this bowl"} <Plus size={16}/></button>
-          </div>
-        </div>
-        {formError && <p className="qo-form-error" role="alert">{formError}</p>}
-        {bowls.length > 0 && <div className="qo-saved-bowls">
-          <div className="qo-saved-heading"><div><span>YOUR ORDER SO FAR</span><h3>{bowls.length} bowl{bowls.length !== 1 ? "s" : ""} in the making</h3></div><button type="button" className="qo-add-another" onClick={() => {
-            if (draftBowlItems.length > 0 || editingBowlId) {
-              setFormError("Save your current bowl or cancel the edit before starting another.");
-              return;
-            }
-            clearDraft();
-            document.getElementById("qo-menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }}><Plus size={15}/> Add another bowl</button></div>
-          <div className="qo-bowl-list">
-            {bowls.map((bowl, index) => <article className="qo-bowl-card" key={bowl.id}>
-              <div className="qo-bowl-card-top"><div><span>🥣 BOWL {index + 1}</span><strong>{formatMoney(bowl.total)}</strong></div><div>{bowl.items.some((item) => item.category !== "signature") && <button type="button" onClick={() => editBowl(bowl)}>Edit</button>}<button type="button" onClick={() => duplicateBowl(bowl)}>Duplicate</button><button type="button" aria-label={"Remove bowl " + (index + 1)} onClick={() => setBowls((current) => current.filter((item) => item.id !== bowl.id))}><Trash2 size={15}/></button></div></div>
-              <p>{bowl.items.map((item) => item.category === veggieCategoryId ? item.veggieSelection?.join(", ") + " · " + item.scoops + " veggie scoop" + (item.scoops !== 1 ? "s" : "") : item.name + (item.scoops !== 1 ? " × " + item.scoops : "")).join(" · ")}</p>
-            </article>)}
-          </div>
-        </div>}
-        {errors.bowls && <p className="qo-field-error qo-bowl-error">{errors.bowls}</p>}
       </section>
 
       <section id="qo-summary" className="qo-section qo-summary-section">
