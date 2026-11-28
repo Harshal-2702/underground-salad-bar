@@ -65,12 +65,12 @@ const FOOD_COLOR: Record<string, string> = {
 };
 
 const INGREDIENT_SPRITE = "/quick-order-ingredient-sprite.webp";
-const SPRITE_TILE = 56;
+const SPRITE_TILE = 70;
 const SPRITE_MAP: Record<string, [number, number]> = {
   "Rice": [0, 0],
   "Brown Rice": [1, 0],
   "Lettuce": [2, 0],
-  "Sub": [0, 1],
+  "Wrap": [0, 1],
   "Pasta": [1, 1],
   "Garlic Roast Chicken": [2, 1],
   "Chipotle Chicken": [0, 2],
@@ -80,6 +80,7 @@ const SPRITE_MAP: Record<string, [number, number]> = {
 const FOOD_POSITIONS = [
   [203, 129], [280, 111], [356, 133], [226, 180], [319, 178],
   [165, 158], [390, 165], [264, 207], [344, 210], [197, 213],
+  [280, 204], [239, 94], [337, 96],
 ];
 
 function itemEmoji(name: string) {
@@ -265,7 +266,7 @@ export default function QuickOrderBowlBuilder({
           {howOpen && (
             <div className="qob-how-pop">
               <strong>Make it yours in two moves</strong>
-              <ol><li>Drag or tap ingredients to add them.</li><li>Use + / − to adjust scoops.</li><li>Drop a pick back into the counter to remove it from your bowl.</li></ol>
+              <ol><li>Drag or tap ingredients to add them.</li><li>Use + / − to adjust scoops.</li><li>Use the selected ingredient chips under the bowl to remove a pick.</li></ol>
             </div>
           )}
         </div>
@@ -341,8 +342,8 @@ export default function QuickOrderBowlBuilder({
                               </defs>
                               <image
                                 href={INGREDIENT_SPRITE}
-                                x={-28 - sprite[0] * SPRITE_TILE + dx}
-                                y={-28 - sprite[1] * SPRITE_TILE - dy}
+                                x={-35 - sprite[0] * SPRITE_TILE + dx}
+                                y={-35 - sprite[1] * SPRITE_TILE - dy}
                                 width={SPRITE_TILE * 3}
                                 height={SPRITE_TILE * 3}
                                 preserveAspectRatio="none"

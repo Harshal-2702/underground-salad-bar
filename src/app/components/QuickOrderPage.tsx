@@ -368,19 +368,26 @@ export function QuickOrderPage() {
       </div>
 
       <section id="qo-menu" className="qob-main-section">
-        <QuickOrderBowlBuilder
-          categories={categories}
-          draftItems={draftItems}
-          selectedVeggies={selectedVeggies}
-          veggieScoops={veggieScoops}
-          total={draftTotal}
-          editing={Boolean(editingBowlId)}
-          onChangeIngredient={changeIngredient}
-          onChangeVeggieScoops={(direction) => setVeggieScoops((value) => Math.max(1, Math.min(10, value + direction)))}
-          onSave={saveDraftBowl}
-          onClear={clearDraft}
-          formatMoney={formatMoney}
-        />
+        {menuLoading ? (
+          <div className="qob-load-state"><span className="qob-loading-pulse"/> Loading today's menu…
+          </div>
+        ) : menuError ? (
+          <p className="qo-form-error" role="alert">{menuError}</p>
+        ) : (
+          <QuickOrderBowlBuilder
+            categories={categories}
+            draftItems={draftItems}
+            selectedVeggies={selectedVeggies}
+            veggieScoops={veggieScoops}
+            total={draftTotal}
+            editing={Boolean(editingBowlId)}
+            onChangeIngredient={changeIngredient}
+            onChangeVeggieScoops={(direction) => setVeggieScoops((value) => Math.max(1, Math.min(10, value + direction)))}
+            onSave={saveDraftBowl}
+            onClear={clearDraft}
+            formatMoney={formatMoney}
+          />
+        )}
 
         {formError && <p className="qo-form-error" role="alert">{formError}</p>}
         {bowls.length > 0 && <div className="qo-saved-bowls qob-saved-bowls">

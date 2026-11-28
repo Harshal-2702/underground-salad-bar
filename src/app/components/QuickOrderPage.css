@@ -339,6 +339,10 @@
 .qob-topbar { gap: 18px; }
 .qob-top-home { display: inline-flex; align-items: center; gap: 7px; padding: 9px 13px; border: 1px solid #164e3c33; border-radius: 999px; color: #164e3c; text-decoration: none; font-size: 10px; font-weight: 800; }
 .qob-main-section { width: 100%; max-width: 1548px; margin: 0 auto 34px; scroll-margin-top: 14px; }
+.qob-load-state { display:flex; align-items:center; justify-content:center; gap:12px; min-height:320px; border:1px dashed #aab5ae; border-radius:18px; background:#f6f5f0; color:#50675a; font-size:13px; font-weight:800; }
+.qob-loading-pulse { width:12px; height:12px; border-radius:50%; background:#f2644e; box-shadow:0 0 0 7px #f2644e22; animation:qob-pulse 1.2s ease-in-out infinite; }
+@keyframes qob-pulse { 50% { transform:scale(.75); box-shadow:0 0 0 11px #f2644e10; } }
+
 .qob-saved-bowls { width: min(100%, 1500px); margin: 20px auto 0; }
 .qo-page-counter .qo-section { width: min(1500px,100%); }
 .qo-page-counter .qo-section-heading h2 { font-size: clamp(27px,3vw,36px); }
