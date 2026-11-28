@@ -468,7 +468,7 @@ export function QuickOrderPage() {
               <div className="qo-category-heading">
                 <div className="qo-category-icon">{category.icon}</div>
                 <div><span>STEP {String(index + 1).padStart(2, "0")}</span><h3>{category.name}</h3><p>{category.helper}</p></div>
-                <strong>{category.pricingMode === "CATEGORY_SCOOP" || category.selectionMode === "VEGETABLE_MIX" ? formatMoney(category.pricePerScoop) + " / scoop" : "Prices vary"}</strong>
+                <strong>{category.pricingMode === "CATEGORY_SCOOP" || category.selectionMode === "VEGETABLE_MIX" ? formatMoney(category.pricePerScoop) + " / scoop" : "Individual item prices"}</strong>
               </div>
 
               {category.selectionMode === "VEGETABLE_MIX" ? (
