@@ -326,3 +326,7 @@
   .qo-success-card { padding: 32px 21px 25px; border-radius: 20px; }
   .qo-success-card h1 { font-size: 37px; }
 }
+
+/* Quick Order signature bowl cards */
+.qo-ingredient-card>p{margin:0;color:#687166;font-size:11px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.qo-ingredient-card .qo-ingredient-name small{font-size:9px;color:#a65f31;font-weight:800;letter-spacing:.4px;text-transform:uppercase}

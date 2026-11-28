@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateOrderPricing, calculateNcMenuPricing, getPublicMenuCatalog, PricingValidationError } from "./pricing.js";
+import { calculateOrderPricing, calculateNcMenuPricing, getPublicMenuCatalog, DEFAULT_MENU_CATALOG, PricingValidationError, type MenuPricingCatalog } from "./pricing.js";
 
 const bowl = (items: unknown[]) => [{ items }];
 
@@ -156,4 +156,77 @@ test("NC valuation rejects unknown menu selections and invalid quantities", () =
     () => calculateNcMenuPricing([{ name: "Rice", category: "base", scoops: 0.5 }]),
     PricingValidationError,
   );
+});
+
+
+test("prices each item from the shared item-level catalogue and applies the current delivery fee", () => {
+  const catalogue: MenuPricingCatalog = {
+    ...DEFAULT_MENU_CATALOG,
+    categories: DEFAULT_MENU_CATALOG.categories.map((category) =>
+      category.id === "base"
+        ? { ...category, pricingMode: "ITEM_SCOOP", itemPrices: { Rice: 35, Wrap: 38, Sub: 40 } }
+        : category,
+    ),
+    deliveryAreas: DEFAULT_MENU_CATALOG.deliveryAreas.map((area) =>
+      area.name === "Aundh" ? { ...area, deliveryCharge: 25 } : area,
+    ),
+  };
+
+  const result = calculateOrderPricing(
+    bowl([
+      { name: "Rice", category: "base", scoops: 1, price: 999 },
+      { name: "Wrap", category: "base", scoops: 1 },
+    ]),
+    "Aundh",
+    catalogue,
+  );
+
+  assert.equal(result.itemsSubtotal, 73);
+  assert.equal(result.deliveryCharge, 25);
+  assert.equal(result.total, 98);
+  assert.equal(result.bowls[0].price, 73);
+});
+
+test("item-level pricing is enforced for NC and unknown/inactive item selections are rejected", () => {
+  const catalogue: MenuPricingCatalog = {
+    ...DEFAULT_MENU_CATALOG,
+    categories: DEFAULT_MENU_CATALOG.categories.map((category) =>
+      category.id === "protein"
+        ? { ...category, pricingMode: "ITEM_SCOOP", itemPrices: { Chicken: 42, Paneer: 48, "Soya Chunks": 39 } }
+        : category,
+    ),
+  };
+
+  const nc = calculateNcMenuPricing(
+    [{ name: "Chicken", category: "protein", scoops: 2 }],
+    catalogue,
+  );
+  assert.equal(nc.totalMenuValue, 84);
+  assert.equal(nc.items[0].unitPrice, 42);
+
+  const unavailableCatalogue: MenuPricingCatalog = {
+    ...catalogue,
+    categories: catalogue.categories.map((category) =>
+      category.id === "protein" ? { ...category, items: ["Paneer"], itemPrices: { Paneer: 48 } } : category,
+    ),
+  };
+  assert.throws(
+    () => calculateOrderPricing(bowl([{ name: "Chicken", category: "protein", scoops: 1 }]), "Aundh", unavailableCatalogue),
+    PricingValidationError,
+  );
+});
+
+test("signature bowls use the published database catalogue price rather than a submitted amount", () => {
+  const catalogue: MenuPricingCatalog = {
+    ...DEFAULT_MENU_CATALOG,
+    signatureBowls: DEFAULT_MENU_CATALOG.signatureBowls.map((bowl) =>
+      bowl.name === "Burrito Bowl" ? { ...bowl, price: 349 } : bowl,
+    ),
+  };
+  const result = calculateOrderPricing(
+    bowl([{ name: "Burrito Bowl", category: "signature", scoops: 1, price: 1 }]),
+    "Aundh",
+    catalogue,
+  );
+  assert.equal(result.total, 349);
 });

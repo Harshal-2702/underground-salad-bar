@@ -9,8 +9,23 @@ type CategoryDefinition = {
   name: string;
   subtitle: string;
   pricePerScoop: number;
+  pricingMode?: "CATEGORY_SCOOP" | "ITEM_SCOOP" | "FIXED_ITEM";
+  selectionMode?: "STANDARD" | "VEGETABLE_MIX" | "HALF_SCOOP_PAIR" | "FIXED_ITEM";
+  itemPrices?: Record<string, number>;
+  maxSelections?: number | null;
   items: readonly string[];
   note?: string | null;
+};
+
+type SignatureBowl = {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  price: number;
+  tag: string;
+  tagColor: string;
+  accentColor: string;
 };
 
 type CustomerForm = {
@@ -48,7 +63,7 @@ function priceOf(items: BowlItem[]): number {
 }
 
 function formatMoney(value: number): string {
-  return "₹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(value);
+  return "₹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value);
 }
 
 function QuickOrderField({
@@ -77,6 +92,7 @@ function QuickOrderField({
 export function QuickOrderPage() {
   const [form, setForm] = useState<CustomerForm>(INITIAL_FORM);
   const [categories, setCategories] = useState<readonly CategoryDefinition[]>([]);
+  const [signatureBowls, setSignatureBowls] = useState<readonly SignatureBowl[]>([]);
   const [deliveryAreas, setDeliveryAreas] = useState<Array<{name:string;deliveryCharge:number}>>([]);
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState("");
@@ -115,6 +131,7 @@ export function QuickOrderPage() {
       .then((catalogue) => {
         if (!active) return;
         if (Array.isArray(catalogue.categories) && catalogue.categories.length) setCategories(catalogue.categories);
+        if (Array.isArray(catalogue.signatureBowls)) setSignatureBowls(catalogue.signatureBowls);
         if (Array.isArray(catalogue.deliveryAreas) && catalogue.deliveryAreas.length) setDeliveryAreas(catalogue.deliveryAreas);
         if (!Array.isArray(catalogue.categories) || !catalogue.categories.length) setMenuError("The shared menu has no active categories.");
       })
@@ -127,20 +144,31 @@ export function QuickOrderPage() {
   const deliveryCharge = selectedArea?.deliveryCharge ?? 0;
   const bowlSubtotal = bowls.reduce((sum, bowl) => sum + bowl.total, 0);
   const estimatedTotal = bowlSubtotal + deliveryCharge;
+  const veggieCategory = categories.find((category) => category.selectionMode === "VEGETABLE_MIX");
+  const veggieCategoryId = veggieCategory?.id ?? "veggies";
+  const unitPriceFor = (categoryId: string, itemName: string) => {
+    const category = categories.find((entry) => entry.id === categoryId);
+    if (!category) return 0;
+    if (category.selectionMode === "VEGETABLE_MIX" || category.pricingMode === "CATEGORY_SCOOP") {
+      return category.pricePerScoop ?? 0;
+    }
+    return category.itemPrices?.[itemName] ?? 0;
+  };
+
   const draftBowlItems = useMemo(() => {
     const items = [...draftItems];
     if (selectedVeggies.length > 0 && veggieScoops > 0) {
       items.push({
         id: "quick-order-veggie-draft",
         name: "Veggie Scoop",
-        category: "veggies",
-        price: categories.find((category) => category.id === "veggies")?.pricePerScoop ?? 40,
+        category: veggieCategoryId,
+        price: unitPriceFor(veggieCategoryId, "Veggie Scoop"),
         scoops: veggieScoops,
         veggieSelection: selectedVeggies,
       });
     }
     return items;
-  }, [categories, draftItems, selectedVeggies, veggieScoops]);
+  }, [categories, draftItems, selectedVeggies, veggieScoops, veggieCategoryId]);
   const draftTotal = priceOf(draftBowlItems);
 
   const updateForm = (key: keyof CustomerForm, value: string) => {
@@ -149,8 +177,9 @@ export function QuickOrderPage() {
     setFormError("");
   };
 
-  const changeIngredient = (category: string, itemName: string, direction: 1 | -1) => {
-    if (category === "veggies") {
+  const changeIngredient = (categoryId: string, itemName: string, direction: 1 | -1) => {
+    const config = categories.find((entry) => entry.id === categoryId);
+    if (config?.selectionMode === "VEGETABLE_MIX") {
       const exists = selectedVeggies.includes(itemName);
       const next = direction === 1
         ? (exists ? selectedVeggies : [...selectedVeggies, itemName])
@@ -163,12 +192,11 @@ export function QuickOrderPage() {
     }
 
     setDraftItems((current) => {
-      const existing = current.find((item) => item.category === category && item.name === itemName);
-      if (category !== "beans") {
+      const existing = current.find((item) => item.category === categoryId && item.name === itemName);
+      if (config?.selectionMode !== "HALF_SCOOP_PAIR") {
         if (direction === 1) {
           if (existing) return current.map((item) => item.id === existing.id ? { ...item, scoops: item.scoops + 1 } : item);
-          const rate = categories.find((item) => item.id === category)?.pricePerScoop ?? 0;
-          return [...current, { id: makeId(category), name: itemName, category, price: rate, scoops: 1 }];
+          return [...current, { id: makeId(categoryId), name: itemName, category: categoryId, price: unitPriceFor(categoryId, itemName), scoops: 1 }];
         }
         if (!existing) return current;
         return existing.scoops > 1
@@ -176,36 +204,35 @@ export function QuickOrderPage() {
           : current.filter((item) => item.id !== existing.id);
       }
 
-      const selectedBeans = current.filter((item) => item.category === "beans");
+      const pairItems = current.filter((item) => item.category === categoryId);
+      const maxSelections = config.maxSelections ?? 2;
       if (direction === 1) {
         if (existing) {
-          if (selectedBeans.length === 1) {
+          if (pairItems.length === 1) {
             return current.map((item) => item.id === existing.id ? { ...item, scoops: item.scoops + 1 } : item);
           }
-          return current.map((item) => item.category === "beans" ? { ...item, scoops: item.scoops + 0.5 } : item);
+          return current.map((item) => item.category === categoryId ? { ...item, scoops: item.scoops + 0.5 } : item);
         }
-        if (selectedBeans.length >= 2) return current;
-        const rate = categories.find((item) => item.id === "beans")?.pricePerScoop ?? 30;
-        if (selectedBeans.length === 1) {
-          return current.map((item) => item.category === "beans"
-            ? { ...item, scoops: 0.5 }
-            : item).concat({ id: makeId("beans"), name: itemName, category: "beans", price: rate, scoops: 0.5 });
-        }
-        return [...current, { id: makeId("beans"), name: itemName, category: "beans", price: rate, scoops: 1 }];
+        if (pairItems.length >= maxSelections) return current;
+        const nextItem = { id: makeId(categoryId), name: itemName, category: categoryId, price: unitPriceFor(categoryId, itemName), scoops: pairItems.length === 1 ? 0.5 : 1 };
+        return pairItems.length === 1
+          ? current.map((item) => item.category === categoryId ? { ...item, scoops: 0.5 } : item).concat(nextItem)
+          : [...current, nextItem];
       }
 
       if (!existing) return current;
-      if (selectedBeans.length === 1) {
+      if (pairItems.length === 1) {
         return existing.scoops > 1
           ? current.map((item) => item.id === existing.id ? { ...item, scoops: item.scoops - 1 } : item)
           : current.filter((item) => item.id !== existing.id);
       }
-      if (selectedBeans.every((item) => item.scoops === 0.5)) {
+      if (pairItems.every((item) => item.scoops === 0.5)) {
         return current.filter((item) => item.id !== existing.id).map((item) =>
-          item.category === "beans" ? { ...item, scoops: 1 } : item);
+          item.category === categoryId ? { ...item, scoops: 1 } : item);
       }
-      return current.map((item) => item.category === "beans" ? { ...item, scoops: item.scoops - 0.5 } : item);
+      return current.map((item) => item.category === categoryId ? { ...item, scoops: item.scoops - 0.5 } : item);
     });
+    setFormError("");
   };
 
   const clearDraft = () => {
@@ -221,9 +248,11 @@ export function QuickOrderPage() {
       setFormError("Choose a few ingredients to build your bowl first.");
       return;
     }
-    if (draftBowlItems.filter((item) => item.category === "beans").length > 2) {
-      setFormError("A bowl can include up to two bean varieties.");
-      return;
+    for (const category of categories) {
+      if (category.maxSelections && draftBowlItems.filter((item) => item.category === category.id).length > category.maxSelections) {
+        setFormError("A bowl can include up to " + category.maxSelections + " choices from " + category.name + ".");
+        return;
+      }
     }
     const saved: Bowl = { id: editingBowlId ?? makeId("bowl"), items: draftBowlItems.map((item) => ({ ...item, id: makeId("item") })), total: draftTotal };
     setBowls((current) => editingBowlId
@@ -233,9 +262,28 @@ export function QuickOrderPage() {
     setFormError("");
   };
 
+  const duplicateBowl = (bowl: Bowl) => {
+    const copy: Bowl = { id: makeId("bowl"), items: bowl.items.map((item) => ({ ...item, id: makeId("item") })), total: bowl.total };
+    setBowls((current) => [...current, copy]);
+    setFormError("");
+  };
+
+  const addSignatureBowl = (item: SignatureBowl) => {
+    if (draftBowlItems.length > 0 || editingBowlId) {
+      setFormError("Save your current bowl or cancel the edit before adding a signature bowl.");
+      return;
+    }
+    setBowls((current) => [...current, {
+      id: makeId("bowl"),
+      items: [{ id: makeId("item"), name: item.name, category: "signature", price: item.price, scoops: 1 }],
+      total: item.price,
+    }]);
+    setFormError("");
+  };
+
   const editBowl = (bowl: Bowl) => {
-    setDraftItems(bowl.items.filter((item) => item.category !== "veggies").map((item) => ({ ...item })));
-    const veggie = bowl.items.find((item) => item.category === "veggies");
+    setDraftItems(bowl.items.filter((item) => item.category !== veggieCategoryId).map((item) => ({ ...item })));
+    const veggie = bowl.items.find((item) => item.category === veggieCategoryId);
     setSelectedVeggies(veggie?.veggieSelection ?? []);
     setVeggieScoops(veggie?.scoops ?? 0);
     setEditingBowlId(bowl.id);
@@ -307,7 +355,10 @@ export function QuickOrderPage() {
     }
   };
 
-  const menuSections = categories.map((category) => ({ ...category, ...CATEGORY_META[category.id] }));
+  const menuSections = categories.map((category) => ({
+    ...category,
+    ...(CATEGORY_META[category.id] ?? { icon: "🥗", helper: "Choose the ingredients you enjoy." }),
+  }));
   const savedItemCount = bowls.length;
 
   if (placedOrder) {
@@ -402,15 +453,25 @@ export function QuickOrderPage() {
         </div>
 
         {menuLoading ? <p className="qo-menu-intro">Loading the current menu…</p> : menuError ? <p className="qo-form-error">{menuError}</p> : <div className="qo-menu-groups">
+          {signatureBowls.length > 0 && <section className="qo-category-panel">
+            <div className="qo-category-heading"><div className="qo-category-icon">⭐</div><div><span>CHEF FAVOURITES</span><h3>Signature bowls</h3><p>Ready-made favourites from our kitchen.</p></div></div>
+            <div className="qo-ingredient-grid">
+              {signatureBowls.map((item) => <article className="qo-ingredient-card" key={item.id}>
+                <div className="qo-ingredient-name"><span>{item.name}</span>{item.tag && <small>{item.tag}</small>}</div>
+                <p>{item.description}</p>
+                <div className="qo-ingredient-bottom"><small>{formatMoney(item.price)} <em>/ bowl</em></small><button type="button" className="qo-add-button" onClick={() => addSignatureBowl(item)}><Plus size={14}/> Add</button></div>
+              </article>)}
+            </div>
+          </section>}
           {menuSections.map((category, index) => (
             <section className="qo-category-panel" key={category.id}>
               <div className="qo-category-heading">
                 <div className="qo-category-icon">{category.icon}</div>
                 <div><span>STEP {String(index + 1).padStart(2, "0")}</span><h3>{category.name}</h3><p>{category.helper}</p></div>
-                <strong>{formatMoney(category.pricePerScoop)}<small> / scoop</small></strong>
+                <strong>{category.pricingMode === "CATEGORY_SCOOP" || category.selectionMode === "VEGETABLE_MIX" ? formatMoney(category.pricePerScoop) + " / scoop" : "Prices vary"}</strong>
               </div>
 
-              {category.id === "veggies" ? (
+              {category.selectionMode === "VEGETABLE_MIX" ? (
                 <>
                   <div className="qo-veggie-grid">
                     {category.items.map((item) => {
@@ -427,10 +488,10 @@ export function QuickOrderPage() {
                   {category.items.map((item) => {
                     const selection = draftItems.find((selected) => selected.category === category.id && selected.name === item);
                     const quantity = selection?.scoops ?? 0;
-                    const beanLimit = category.id === "beans" && !selection && draftItems.filter((selected) => selected.category === "beans").length >= 2;
+                    const beanLimit = category.selectionMode === "HALF_SCOOP_PAIR" && !selection && draftItems.filter((selected) => selected.category === category.id).length >= (category.maxSelections ?? 2);
                     return <article className={"qo-ingredient-card " + (quantity > 0 ? "is-selected" : "")} key={item}>
                       <div className="qo-ingredient-name"><span>{item}</span>{quantity > 0 && <i><Check size={12}/></i>}</div>
-                      <div className="qo-ingredient-bottom"><small>{formatMoney(category.pricePerScoop)} <em>/ scoop</em></small>
+                      <div className="qo-ingredient-bottom"><small>{formatMoney(unitPriceFor(category.id, item))} <em>/ scoop</em></small>
                         {quantity > 0 ? <div className="qo-quantity-control">
                           <button type="button" onClick={() => changeIngredient(category.id, item, -1)} aria-label={"Remove " + item}><Minus size={13}/></button>
                           <b>{quantity}</b>
@@ -441,8 +502,8 @@ export function QuickOrderPage() {
                   })}
                 </div>
               )}
-              {category.id === "beans" && <p className="qo-category-footnote">Choose up to two bean varieties. When you pick two, the first scoop is split evenly.</p>}
-              {category.id === "veggies" && <p className="qo-category-footnote">Your selected varieties are mixed together in one veggie scoop. Add extra scoops if you’re feeling hungry.</p>}
+              {category.selectionMode === "HALF_SCOOP_PAIR" && <p className="qo-category-footnote">{category.note ?? "Choose up to " + (category.maxSelections ?? 2) + " options. The first scoop is split evenly when you choose two."}</p>}
+              {category.selectionMode === "VEGETABLE_MIX" && <p className="qo-category-footnote">{category.note ?? "Your selected varieties are mixed together in one scoop."} Add extra scoops if you’re feeling hungry.</p>}
             </section>
           ))}
         </div>}
@@ -466,8 +527,8 @@ export function QuickOrderPage() {
           }}><Plus size={15}/> Add another bowl</button></div>
           <div className="qo-bowl-list">
             {bowls.map((bowl, index) => <article className="qo-bowl-card" key={bowl.id}>
-              <div className="qo-bowl-card-top"><div><span>🥣 BOWL {index + 1}</span><strong>{formatMoney(bowl.total)}</strong></div><div><button type="button" onClick={() => editBowl(bowl)}>Edit</button><button type="button" aria-label={"Remove bowl " + (index + 1)} onClick={() => setBowls((current) => current.filter((item) => item.id !== bowl.id))}><Trash2 size={15}/></button></div></div>
-              <p>{bowl.items.map((item) => item.category === "veggies" ? item.veggieSelection?.join(", ") + " · " + item.scoops + " veggie scoop" + (item.scoops !== 1 ? "s" : "") : item.name + (item.scoops !== 1 ? " × " + item.scoops : "")).join(" · ")}</p>
+              <div className="qo-bowl-card-top"><div><span>🥣 BOWL {index + 1}</span><strong>{formatMoney(bowl.total)}</strong></div><div>{bowl.items.some((item) => item.category !== "signature") && <button type="button" onClick={() => editBowl(bowl)}>Edit</button>}<button type="button" onClick={() => duplicateBowl(bowl)}>Duplicate</button><button type="button" aria-label={"Remove bowl " + (index + 1)} onClick={() => setBowls((current) => current.filter((item) => item.id !== bowl.id))}><Trash2 size={15}/></button></div></div>
+              <p>{bowl.items.map((item) => item.category === veggieCategoryId ? item.veggieSelection?.join(", ") + " · " + item.scoops + " veggie scoop" + (item.scoops !== 1 ? "s" : "") : item.name + (item.scoops !== 1 ? " × " + item.scoops : "")).join(" · ")}</p>
             </article>)}
           </div>
         </div>}

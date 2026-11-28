@@ -7,6 +7,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { calculateNcMenuPricing } from "./pricing.js";
+import { getPublicMenuCatalog } from "./menu.service.js";
 import { getIndiaBusinessDate, isDateKey } from "./kot.service.js";
 
 export class NcError extends Error {
@@ -58,7 +59,8 @@ export async function createNcEntry(input: {
   const consumerType = enumValue(NCConsumerType, input.consumerType, "consumer type");
   const purpose = enumValue(NCPurpose, input.purpose, "NC purpose");
   const mode = enumValue(NCMode, input.mode, "consumption mode");
-  const pricing = calculateNcMenuPricing(input.items);
+  const catalogue = await getPublicMenuCatalog();
+  const pricing = calculateNcMenuPricing(input.items, catalogue);
   const businessDate = getIndiaBusinessDate();
 
   return prisma.$transaction(async (tx) => {

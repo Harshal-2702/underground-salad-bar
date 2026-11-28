@@ -140,20 +140,12 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
 
       {/* Bowl Builder Modal */}
       {isBowlBuilderOpen && (
-  <BowlBuilder
-    isOpen={isBowlBuilderOpen}
-    onClose={closeBowlBuilder}
-    onAddToCart={handleAddToCart}
-  />
-)}
-
-      {isBowlBuilderOpen && (
-  <BowlBuilder
-    isOpen={isBowlBuilderOpen}
-    onClose={closeBowlBuilder}
-    onAddToCart={handleAddToCart}
-  />
-)}
+        <BowlBuilder
+          isOpen={isBowlBuilderOpen}
+          onClose={closeBowlBuilder}
+          onAddToCart={handleAddToCart}
+        />
+      )}
 
       {/* Cart Side Panel */}
       <AnimatePresence>

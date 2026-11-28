@@ -2,7 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { API_URL } from "../src/config.ts";
 import "../src/nc.css";
 
-type MenuCategory = { id: string; name: string; subtitle: string; pricePerScoop: number; items: string[]; note?: string | null };
+type MenuCategory = {
+  id: string;
+  name: string;
+  subtitle: string;
+  pricePerScoop: number;
+  pricingMode?: "CATEGORY_SCOOP" | "ITEM_SCOOP" | "FIXED_ITEM";
+  selectionMode?: "STANDARD" | "VEGETABLE_MIX" | "HALF_SCOOP_PAIR" | "FIXED_ITEM";
+  itemPrices?: Record<string, number>;
+  maxSelections?: number | null;
+  items: string[];
+  note?: string | null;
+};
 type SignatureBowl = { id: string; name: string; tagline: string; description: string; price: number; tag: string; tagColor: string; accentColor: string };
 type MenuResponse = { categories: MenuCategory[]; signatureBowls: SignatureBowl[] };
 type ConsumerType = "STAFF" | "OWNER" | "GUEST" | "VENDOR" | "PARTNER" | "OTHER";
@@ -109,23 +120,30 @@ export default function NCPage({
 
   useEffect(() => { void loadEntries(); }, [loadEntries]);
 
+  const veggieCategory = menu.find((category) => category.selectionMode === "VEGETABLE_MIX");
+  const veggieCategoryId = veggieCategory?.id ?? "veggies";
   const menuItems = useMemo(() => {
     const regular = selectedItems.map(item => ({ ...item }));
     if (selectedVeggies.length > 0 && veggieScoops > 0) {
-      regular.push({ name: "Veggie Scoop", category: "veggies", scoops: veggieScoops, veggieSelection: selectedVeggies });
+      regular.push({ name: "Veggie Scoop", category: veggieCategoryId, scoops: veggieScoops, veggieSelection: selectedVeggies });
     }
     return regular;
-  }, [selectedItems, selectedVeggies, veggieScoops]);
+  }, [selectedItems, selectedVeggies, veggieScoops, veggieCategoryId]);
 
   const estimate = useMemo(() => menuItems.reduce((total, item) => {
     const category = menu.find(x => x.id === item.category);
     const signature = item.category === "signature" ? signatureBowls.find((bowl) => bowl.name === item.name) : undefined;
-    return total + (signature?.price ?? category?.pricePerScoop ?? 0) * item.scoops;
+    const unitPrice = signature?.price ?? (category
+      ? (category.selectionMode === "VEGETABLE_MIX" || category.pricingMode === "CATEGORY_SCOOP"
+        ? category.pricePerScoop
+        : category.itemPrices?.[item.name] ?? 0)
+      : 0);
+    return total + unitPrice * item.scoops;
   }, 0), [menuItems, menu]);
 
   const changeItem = (category: MenuCategory, name: string, direction: 1 | -1) => {
     setFormError(""); setNotice("");
-    if (category.id === "veggies") {
+    if (category.selectionMode === "VEGETABLE_MIX") {
       const exists = selectedVeggies.includes(name);
       const next = direction === 1 ? (exists ? selectedVeggies : [...selectedVeggies, name]) : selectedVeggies.filter(x => x !== name);
       setSelectedVeggies(next);
@@ -135,28 +153,35 @@ export default function NCPage({
     }
     setSelectedItems(current => {
       const existing = current.find(x => x.category === category.id && x.name === name);
-      if (category.id === "beans") {
-        const beans = current.filter(x => x.category === "beans");
-        if (direction === 1 && !existing) {
-          if (beans.length >= 2) return current;
-          if (beans.length === 1) return current.map(x => x.category === "beans" ? { ...x, scoops: 0.5 } : x).concat({ name, category: category.id, scoops: 0.5 });
-          return [...current, { name, category: category.id, scoops: 1 }];
-        }
-        if (direction === 1 && existing) {
-          return beans.length === 1
-            ? current.map(x => x === existing ? { ...x, scoops: x.scoops + 1 } : x)
-            : current.map(x => x.category === "beans" ? { ...x, scoops: x.scoops + 0.5 } : x);
-        }
+      if (category.selectionMode !== "HALF_SCOOP_PAIR") {
+        if (direction === 1) return existing
+          ? current.map(x => x === existing ? { ...x, scoops: x.scoops + 1 } : x)
+          : [...current, { name, category: category.id, scoops: 1 }];
         if (!existing) return current;
-        if (beans.length === 1) return existing.scoops > 1 ? current.map(x => x === existing ? { ...x, scoops: x.scoops - 1 } : x) : current.filter(x => x !== existing);
-        if (beans.every(x => x.scoops === 0.5)) return current.filter(x => x !== existing).map(x => x.category === "beans" ? { ...x, scoops: 1 } : x);
-        return current.map(x => x.category === "beans" ? { ...x, scoops: x.scoops - 0.5 } : x);
+        return existing.scoops > 1
+          ? current.map(x => x === existing ? { ...x, scoops: x.scoops - 1 } : x)
+          : current.filter(x => x !== existing);
       }
-      if (direction === 1) return existing
-        ? current.map(x => x === existing ? { ...x, scoops: x.scoops + 1 } : x)
-        : [...current, { name, category: category.id, scoops: 1 }];
+      const pairItems = current.filter(x => x.category === category.id);
+      const maxSelections = category.maxSelections ?? 2;
+      if (direction === 1 && !existing) {
+        if (pairItems.length >= maxSelections) return current;
+        if (pairItems.length === 1) return current.map(x => x.category === category.id ? { ...x, scoops: 0.5 } : x).concat({ name, category: category.id, scoops: 0.5 });
+        return [...current, { name, category: category.id, scoops: 1 }];
+      }
+      if (direction === 1 && existing) {
+        return pairItems.length === 1
+          ? current.map(x => x === existing ? { ...x, scoops: x.scoops + 1 } : x)
+          : current.map(x => x.category === category.id ? { ...x, scoops: x.scoops + 0.5 } : x);
+      }
       if (!existing) return current;
-      return existing.scoops > 1 ? current.map(x => x === existing ? { ...x, scoops: x.scoops - 1 } : x) : current.filter(x => x !== existing);
+      if (pairItems.length === 1) return existing.scoops > 1
+        ? current.map(x => x === existing ? { ...x, scoops: x.scoops - 1 } : x)
+        : current.filter(x => x !== existing);
+      if (pairItems.every(x => x.scoops === 0.5)) {
+        return current.filter(x => x !== existing).map(x => x.category === category.id ? { ...x, scoops: 1 } : x);
+      }
+      return current.map(x => x.category === category.id ? { ...x, scoops: x.scoops - 0.5 } : x);
     });
   };
 
@@ -275,8 +300,8 @@ export default function NCPage({
             </section>}
             {menu.map(category => (
               <section className="nc-category" key={category.id}>
-                <div className="nc-category-title"><div><strong>{category.name}</strong><small>{category.subtitle}</small></div><b>{inr(category.pricePerScoop)} / scoop</b></div>
-                {category.id === "veggies" ? (
+                <div className="nc-category-title"><div><strong>{category.name}</strong><small>{category.subtitle}</small></div><b>{category.pricingMode && category.pricingMode !== "CATEGORY_SCOOP" ? "Item prices" : inr(category.pricePerScoop) + " / scoop"}</b></div>
+                {category.selectionMode === "VEGETABLE_MIX" ? (
                   <>
                     <div className="nc-veggie-grid">{category.items.map(item => <button type="button" key={item} className={"nc-chip " + (selectedVeggies.includes(item) ? "is-selected" : "")} onClick={() => changeItem(category, item, selectedVeggies.includes(item) ? -1 : 1)}>{selectedVeggies.includes(item) ? "✓ " : "+ "}{item}</button>)}</div>
                     {selectedVeggies.length > 0 && <div className="nc-qty-row"><span>{selectedVeggies.length} veggie varieties · {inr(category.pricePerScoop)} per scoop</span><div><button type="button" onClick={() => setVeggieScoops(x => Math.max(1, x - 1))}>−</button><b>{veggieScoops}</b><button type="button" onClick={() => setVeggieScoops(x => Math.min(50, x + 1))}>+</button></div></div>}
@@ -284,11 +309,11 @@ export default function NCPage({
                 ) : (
                   <div className="nc-items-grid">{category.items.map(item => {
                     const selected = selectedItems.find(x => x.category === category.id && x.name === item);
-                    const beanLimit = category.id === "beans" && !selected && selectedItems.filter(x => x.category === "beans").length >= 2;
+                    const beanLimit = category.selectionMode === "HALF_SCOOP_PAIR" && !selected && selectedItems.filter(x => x.category === category.id).length >= (category.maxSelections ?? 2);
                     return <div className={"nc-menu-item " + (selected ? "is-selected" : "")} key={item}>
                       <span>{item}</span>
-                      <div><small>{inr(category.pricePerScoop)}</small>{selected
-                        ? <div className="nc-qty-control"><button type="button" onClick={() => changeItem(category,item,-1)}>−</button><b>{selected.scoops}</b><button type="button" disabled={category.id === "beans" && selectedItems.filter(x => x.category === "beans").length >= 2 && selected.scoops >= 25} onClick={() => changeItem(category,item,1)}>+</button></div>
+                      <div><small>{inr(category.pricingMode === "CATEGORY_SCOOP" || category.selectionMode === "VEGETABLE_MIX" ? category.pricePerScoop : category.itemPrices?.[item] ?? 0)}</small>{selected
+                        ? <div className="nc-qty-control"><button type="button" onClick={() => changeItem(category,item,-1)}>−</button><b>{selected.scoops}</b><button type="button" disabled={false} onClick={() => changeItem(category,item,1)}>+</button></div>
                         : <button type="button" disabled={beanLimit} className="nc-add" onClick={() => changeItem(category,item,1)}>+ Add</button>}
                       </div>
                     </div>;
