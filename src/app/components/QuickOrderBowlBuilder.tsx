@@ -64,6 +64,19 @@ const FOOD_COLOR: Record<string, string> = {
   "Chipotle Paneer": "#d47b42",
 };
 
+const INGREDIENT_SPRITE = "/quick-order-ingredient-sprite.webp";
+const SPRITE_TILE = 72;
+const SPRITE_MAP: Record<string, [number, number]> = {
+  "Rice": [0, 0],
+  "Brown Rice": [1, 0],
+  "Lettuce": [2, 0],
+  "Sub": [0, 1],
+  "Pasta": [1, 1],
+  "Garlic Roast Chicken": [2, 1],
+  "Chipotle Chicken": [0, 2],
+  "Garlic Roast Paneer": [1, 2],
+  "Chipotle Paneer": [2, 2],
+};
 const FOOD_POSITIONS = [
   [203, 129], [280, 111], [356, 133], [226, 180], [319, 178],
   [165, 158], [390, 165], [264, 207], [344, 210], [197, 213],
@@ -99,8 +112,13 @@ function ItemCard({
       onDrag={(event) => { if (event.currentTarget.classList.contains("is-dragging")) return; event.currentTarget.classList.add("is-dragging"); }}
       title="Drag this ingredient into the bowl, or use Add"
     >
-      <div className="qob-item-art" aria-hidden="true">
-        <span className="qob-item-emoji">{itemEmoji(item)}</span>
+      <div className={"qob-item-art " + (SPRITE_MAP[item] ? "has-photo" : "")} aria-hidden="true">
+        {SPRITE_MAP[item] ? (
+          <span className="qob-item-photo" style={{
+            backgroundImage: "url(" + INGREDIENT_SPRITE + ")",
+            backgroundPosition: (SPRITE_MAP[item][0] * 50) + "% " + (SPRITE_MAP[item][1] * 50) + "%",
+          }}/>
+        ) : <span className="qob-item-emoji">{itemEmoji(item)}</span>}
         <span className="qob-item-art-shine"/>
         {quantity > 0 && <span className="qob-item-selected"><Check size={12}/></span>}
       </div>
@@ -273,9 +291,9 @@ export default function QuickOrderBowlBuilder({
             <svg viewBox="0 0 560 360" role="img" aria-label={picks.length ? "Bowl with " + picks.map((pick) => pick.name).join(", ") : "Empty bowl waiting for ingredients"}>
               <defs>
                 <linearGradient id="qob-shell" x1="0" y1="0" x2="0.2" y2="1">
-                  <stop offset="0%" stopColor="#fff6e5"/>
-                  <stop offset="48%" stopColor="#f4e7d2"/>
-                  <stop offset="100%" stopColor="#d9c5a9"/>
+                  <stop offset="0%" stopColor="#ff9b80"/>
+                  <stop offset="48%" stopColor="#f26c54"/>
+                  <stop offset="100%" stopColor="#c64c3c"/>
                 </linearGradient>
                 <linearGradient id="qob-rim" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stopColor="#fffdf4"/>
@@ -292,8 +310,8 @@ export default function QuickOrderBowlBuilder({
                 </filter>
               </defs>
               <ellipse cx="280" cy="306" rx="185" ry="25" fill="#46311d" opacity=".18" filter="url(#qob-shadow)"/>
-              <path d="M59 142 C74 254 157 319 280 319 C403 319 486 254 501 142 Z" fill="url(#qob-shell)" stroke="#b99d77" strokeWidth="5"/>
-              <path d="M91 154 C123 247 189 286 280 286 C371 286 437 247 469 154" fill="none" stroke="#ffffff" strokeWidth="4" opacity=".7"/>
+              <path d="M59 142 C74 254 157 319 280 319 C403 319 486 254 501 142 Z" fill="url(#qob-shell)" stroke="#ad493b" strokeWidth="5"/>
+              <path d="M91 154 C123 247 189 286 280 286 C371 286 437 247 469 154" fill="none" stroke="#ffd0ba" strokeWidth="4" opacity=".8"/>
               <ellipse cx="280" cy="142" rx="220" ry="111" fill="url(#qob-rim)" stroke="#ba9a6b" strokeWidth="7"/>
               <ellipse cx="280" cy="142" rx="199" ry="97" fill="#f3ead7"/>
               <g clipPath="url(#qob-bowl-clip)">
@@ -306,6 +324,37 @@ export default function QuickOrderBowlBuilder({
                 ) : picks.map((pick, index) => {
                   const center = FOOD_POSITIONS[index % FOOD_POSITIONS.length];
                   const color = itemColor(pick.name, pick.category === "protein" ? "#bb7047" : "#d9c59b");
+                  const sprite = SPRITE_MAP[pick.name];
+                  if (sprite) {
+                    const layers = Math.max(1, Math.min(3, Math.ceil(pick.scoops)));
+                    return (
+                      <g className="qob-food-arrive" key={pick.category + ":" + pick.name} style={{ animationDelay: (index * 55) + "ms" }} transform={"translate(" + center[0] + " " + center[1] + ")"}>
+                        {Array.from({ length: layers }, (_, layer) => {
+                          const dx = (layer - (layers - 1) / 2) * 11;
+                          const dy = Math.abs(layer - (layers - 1) / 2) * 3;
+                          return (
+                            <g key={layer}>
+                              <defs>
+                                <clipPath id={"qob-photo-clip-" + index + "-" + layer}>
+                                  <ellipse cx="0" cy="0" rx={29 + (layer === 0 ? 2 : 0)} ry={20 + (layer === 0 ? 2 : 0)}/>
+                                </clipPath>
+                              </defs>
+                              <image
+                                href={INGREDIENT_SPRITE}
+                                x={-29 - sprite[0] * SPRITE_TILE + dx}
+                                y={-20 - sprite[1] * SPRITE_TILE - dy}
+                                width={SPRITE_TILE * 3}
+                                height={SPRITE_TILE * 3}
+                                preserveAspectRatio="none"
+                                clipPath={"url(#qob-photo-clip-" + index + "-" + layer + ")"}
+                              />
+                            </g>
+                          );
+                        })}
+                        <ellipse cx="0" cy="0" rx="30" ry="21" fill="none" stroke="#fff6df" strokeWidth="1.1" opacity=".6"/>
+                      </g>
+                    );
+                  }
                   const pieces = Array.from({ length: 7 }, (_, piece) => {
                     const x = ((piece * 37 + index * 17) % 76) - 38;
                     const y = ((piece * 23 + index * 11) % 38) - 19;

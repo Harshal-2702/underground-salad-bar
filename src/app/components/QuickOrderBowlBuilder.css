@@ -109,6 +109,9 @@
   background: linear-gradient(160deg,#f9faf8,#c8cccd 38%,#f0f1ef 62%,#9ea6a7);
   box-shadow: inset 0 2px 5px #0003, 0 2px 0 #fff;
 }
+.qob-item-art.has-photo { border-color: #c0c5c1; background: #eae6dd; }
+.qob-item-photo { position: absolute; inset: 0; display: block; background-repeat: no-repeat; background-size: 300% 300%; }
+.qob-item-art.has-photo .qob-item-art-shine { inset: 2px; border-color: #ffffff55; pointer-events: none; }
 .qob-item-emoji { position: relative; z-index: 1; font-size: 28px; filter: drop-shadow(0 3px 2px #0003); }
 .qob-item-art-shine { position: absolute; inset: 5px; border-radius: 6px; border: 1px solid #fff8; }
 .qob-item-selected {
