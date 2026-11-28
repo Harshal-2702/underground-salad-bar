@@ -80,7 +80,7 @@ export async function getPublicMenuCatalog() {
         itemPrices: Object.fromEntries(
           category.items
             .filter((item) => item.isActive && item.price !== null)
-            .map((item) => [item.name, item.price]),
+            .map((item) => [item.name, item.price as number]),
         ),
       })),
     signatureBowls: (signature?.isActive ? signature.items.filter((item) => item.isActive && item.price !== null) : []).map((item) => ({
