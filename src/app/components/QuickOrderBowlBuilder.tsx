@@ -336,13 +336,13 @@ export default function QuickOrderBowlBuilder({
                             <g key={layer}>
                               <defs>
                                 <clipPath id={"qob-photo-clip-" + index + "-" + layer}>
-                                  <ellipse cx="0" cy="0" rx={29 + (layer === 0 ? 2 : 0)} ry={20 + (layer === 0 ? 2 : 0)}/>
+                                  <ellipse cx="0" cy="0" rx={27 + (layer === 0 ? 2 : 0)} ry={22 + (layer === 0 ? 2 : 0)}/>
                                 </clipPath>
                               </defs>
                               <image
                                 href={INGREDIENT_SPRITE}
-                                x={-29 - sprite[0] * SPRITE_TILE + dx}
-                                y={-20 - sprite[1] * SPRITE_TILE - dy}
+                                x={-28 - sprite[0] * SPRITE_TILE + dx}
+                                y={-28 - sprite[1] * SPRITE_TILE - dy}
                                 width={SPRITE_TILE * 3}
                                 height={SPRITE_TILE * 3}
                                 preserveAspectRatio="none"
