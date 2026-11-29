@@ -5,7 +5,7 @@
  const responses=await Promise.all(paths.map(path=>fetch(path,{cache:'no-store'})));
  if(responses.some(response=>!response.ok))throw new Error('A builder source file could not be loaded.');
  const pieces=await Promise.all(responses.map(response=>response.text()));
- const html=pieces.join('').replace('</body>','<script src="/quick-order-interaction-queue.js"><\\/script></body>');
+ const html=pieces.join('').replace('</body>','<script src="/quick-order-interaction-queue.js"><\/script></body>');
  const parsed=new DOMParser().parseFromString(html,'text/html');
  document.title=parsed.title;
  document.documentElement.lang=parsed.documentElement.lang||'en';
