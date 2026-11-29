@@ -377,7 +377,8 @@
 .qo-checkout-modal{display:flex;flex-direction:column;width:min(860px,100%);max-height:min(92vh,900px);overflow:hidden;border:1px solid rgba(31,107,82,.18);border-radius:24px;background:#fff8ed;color:#1b2b25;box-shadow:0 30px 90px rgba(13,31,23,.38);font-family:'Sora',Arial,sans-serif}
 .qo-checkout-header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:24px 28px 18px;border-bottom:1px solid #e9decd;background:linear-gradient(120deg,#fff8ed,#f5ead9)}
 .qo-checkout-kicker{color:#b94f36;font-size:9px;font-weight:900;letter-spacing:.2em}
-.qo-checkout-header h2{margin:6px 0 4px;color:#164e3c;font-family:'Anton','Arial Narrow',sans-serif;font-size:clamp(31px,4vw,42px);font-weight:400;line-height:1}text-transform:none
+.qo-checkout-header h2{margin:6px 0 4px;color:#164e3c;font-family:'Anton','Arial Narrow',sans-serif;font-size:clamp(31px,4vw,42px);font-weight:400;line-height:1;text-transform:none}
+.qo-page-counter .qo-checkout-modal .qo-checkout-header h2{text-transform:none!important}
 .qo-checkout-header p{margin:0;color:#66756a;font-size:11px;line-height:1.55}
 .qo-checkout-close{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid #d7e0d5;border-radius:50%;background:#fffdf7;color:#164e3c}
 .qo-checkout-content{display:grid;gap:18px;overflow-y:auto;padding:18px 28px 22px}
