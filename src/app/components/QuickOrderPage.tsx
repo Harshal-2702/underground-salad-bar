@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { API_URL } from "../config";
 import type { Bowl, BowlItem } from "./BowlBuilder";
-import QuickOrderBowlBuilder from "./QuickOrderBowlBuilder";
 import "./QuickOrderPage.css";
 
 type CategoryDefinition = {
@@ -28,6 +27,8 @@ type SignatureBowl = {
   tagColor: string;
   accentColor: string;
 };
+
+type BuilderPackedItem = { name: string; category: string; scoops: number; veggieSelection?: string[] };
 
 type CustomerForm = {
   firstName: string;
@@ -98,6 +99,7 @@ export function QuickOrderPage() {
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<{ total: number; kotNumber?: string; invoiceNumber?: string } | null>(null);
   const [showAllSummary, setShowAllSummary] = useState(false);
+  const builderFrame = useRef<HTMLIFrameElement | null>(null);
 
 
   useEffect(() => {
@@ -161,6 +163,67 @@ export function QuickOrderPage() {
     return items;
   }, [categories, draftItems, selectedVeggies, veggieScoops, veggieCategoryId]);
   const draftTotal = priceOf(draftBowlItems);
+
+  const sendBuilderMessage = (message: Record<string, unknown>) => {
+    builderFrame.current?.contentWindow?.postMessage(message, window.location.origin);
+  };
+  const sendMenuToBuilder = () => {
+    if (categories.length) sendBuilderMessage({ type: "USB_QUICK_ORDER_MENU", categories });
+  };
+  const createPackedBowl = (rawItems: BuilderPackedItem[], bowlId = makeId("bowl")): Bowl | null => {
+    if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 30) return null;
+    const items: BowlItem[] = [];
+    for (const raw of rawItems) {
+      if (!raw || typeof raw.name !== "string" || typeof raw.category !== "string" || !Number.isFinite(raw.scoops) || raw.scoops <= 0 || raw.scoops > 50) return null;
+      const category = categories.find((entry) => entry.id === raw.category);
+      if (!category) return null;
+      const isVeggieMix = category.selectionMode === "VEGETABLE_MIX";
+      if (isVeggieMix) {
+        if (raw.name !== "Veggie Scoop" || !Array.isArray(raw.veggieSelection) || raw.veggieSelection.length === 0 || raw.veggieSelection.some((name) => !category.items.includes(name))) return null;
+      } else if (!category.items.includes(raw.name) || raw.veggieSelection !== undefined) {
+        return null;
+      }
+      if (category.selectionMode === "HALF_SCOOP_PAIR" ? !Number.isInteger(raw.scoops * 2) : !Number.isInteger(raw.scoops)) return null;
+      const price = unitPriceFor(category.id, raw.name);
+      items.push({
+        id: makeId("item"), name: raw.name, category: category.id, price, scoops: raw.scoops,
+        ...(isVeggieMix ? { veggieSelection: raw.veggieSelection } : {}),
+      });
+    }
+    return { id: bowlId, items, total: priceOf(items) };
+  };
+
+  useEffect(() => {
+    sendMenuToBuilder();
+  }, [categories]);
+
+  useEffect(() => {
+    const handleBuilderMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== builderFrame.current?.contentWindow) return;
+      const data = event.data as { type?: string; height?: number; items?: BuilderPackedItem[] } | null;
+      if (!data) return;
+      if (data.type === "USB_QUICK_ORDER_READY") {
+        sendMenuToBuilder();
+        return;
+      }
+      if (data.type === "USB_QUICK_ORDER_HEIGHT" && Number.isFinite(data.height)) {
+        const height = Math.max(680, Math.min(4200, Math.round(data.height as number)));
+        if (builderFrame.current && Math.abs(builderFrame.current.clientHeight - height) > 8) builderFrame.current.style.height = height + "px";
+        return;
+      }
+      if (data.type === "USB_QUICK_ORDER_PACK") {
+        const packed = createPackedBowl(data.items ?? [], editingBowlId ?? makeId("bowl"));
+        if (!packed) {
+          setFormError("One of the selected ingredients is no longer on the live menu. Please refresh the menu and build the bowl again.");
+          return;
+        }
+        setBowls((current) => editingBowlId ? current.map((bowl) => bowl.id === editingBowlId ? packed : bowl) : [...current, packed]);
+        setEditingBowlId(null);setDraftItems([]);setSelectedVeggies([]);setVeggieScoops(0);setFormError("");
+      }
+    };
+    window.addEventListener("message", handleBuilderMessage);
+    return () => window.removeEventListener("message", handleBuilderMessage);
+  }, [categories, editingBowlId]);
 
   const updateForm = (key: keyof CustomerForm, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -232,6 +295,7 @@ export function QuickOrderPage() {
     setVeggieScoops(0);
     setEditingBowlId(null);
     setFormError("");
+    sendBuilderMessage({ type: "USB_QUICK_ORDER_RESET" });
   };
 
   const saveDraftBowl = () => {
@@ -266,6 +330,13 @@ export function QuickOrderPage() {
     setVeggieScoops(veggie?.scoops ?? 0);
     setEditingBowlId(bowl.id);
     setFormError("");
+    sendBuilderMessage({
+      type: "USB_QUICK_ORDER_LOAD",
+      items: bowl.items.map((item) => ({
+        name: item.name, category: item.category, scoops: item.scoops,
+        ...(item.veggieSelection ? { veggieSelection: item.veggieSelection } : {}),
+      })),
+    });
     document.getElementById("qo-menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -367,25 +438,19 @@ export function QuickOrderPage() {
         <a className="qob-top-home" href="/">Back to Underground <ArrowRight size={14}/></a>
       </div>
 
-      <section id="qo-menu" className="qob-main-section">
+      <section id="qo-menu" className="qo-reference-builder">
         {menuLoading ? (
-          <div className="qob-load-state"><span className="qob-loading-pulse"/> Loading today's menu…
-          </div>
+          <div className="qo-reference-loading">Loading today's live menu…</div>
         ) : menuError ? (
-          <p className="qo-form-error" role="alert">{menuError}</p>
+          <p className="qo-form-error qo-reference-error" role="alert">{menuError}</p>
         ) : (
-          <QuickOrderBowlBuilder
-            categories={categories}
-            draftItems={draftItems}
-            selectedVeggies={selectedVeggies}
-            veggieScoops={veggieScoops}
-            total={draftTotal}
-            editing={Boolean(editingBowlId)}
-            onChangeIngredient={changeIngredient}
-            onChangeVeggieScoops={(direction) => setVeggieScoops((value) => Math.max(1, Math.min(10, value + direction)))}
-            onSave={saveDraftBowl}
-            onClear={clearDraft}
-            formatMoney={formatMoney}
+          <iframe
+            ref={builderFrame}
+            title="Underground Build Your Bowl"
+            src="/quick-order-reference.html"
+            className="qo-reference-builder-frame"
+            onLoad={sendMenuToBuilder}
+            scrolling="no"
           />
         )}
 
@@ -464,12 +529,12 @@ export function QuickOrderPage() {
         <span>Made with 🥬 in Pune</span>
       </footer>
 
-      <div className="qo-sticky-order">
+      {savedItemCount > 0 && <div className="qo-sticky-order">
         <div><span>{savedItemCount} bowl{savedItemCount !== 1 ? "s" : ""} saved</span><strong>{formatMoney(estimatedTotal)}</strong></div>
         <button type="button" onClick={placeOrder} disabled={isPlacingOrder || menuLoading || Boolean(menuError) || bowls.length === 0 || Boolean(editingBowlId)}>
           {isPlacingOrder ? "Sending to the kitchen…" : "Place order"} <ArrowRight size={17}/>
         </button>
-      </div>
+      </div>}
     </main>
   );
 }
