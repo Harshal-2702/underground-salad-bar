@@ -429,15 +429,6 @@ export function QuickOrderPage() {
 
   return (
     <main className="qo-page qo-page-counter">
-      <div className="qo-topbar qob-topbar">
-        <a href="/" className="qo-brand-lockup" aria-label="Underground Salad Bar home">
-          <span className="qo-brand-mark">USB</span>
-          <span><strong>UNDERGROUND</strong><small>SALAD BAR · PUNE</small></span>
-        </a>
-        <span className="qo-top-note">THE BUILD YOUR BOWL COUNTER</span>
-        <a className="qob-top-home" href="/">Back to Underground <ArrowRight size={14}/></a>
-      </div>
-
       <section id="qo-menu" className="qo-reference-builder">
         {menuLoading ? (
           <div className="qo-reference-loading">Loading today's live menu…</div>

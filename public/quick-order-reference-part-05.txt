@@ -220,7 +220,8 @@ function qoAsset(group,name){
 }
 function qoItem(group,category,name,index,used){
  const asset=qoAsset(group,name),known=new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce']);
- let id=known.has(asset)?asset:'qo_'+group+'_'+index+'_'+qoNormalize(name).replace(/\s+/g,'_');if(used.has(id))id=id+'_'+index;used.add(id);
+ const assetId=group==='sauce'?({b_chipotle:'chipotle',b_hung:'hung',b_pesto:'pesto',b_makhani:'makhani'})[asset]||asset:(group==='base'&&asset==='subroll'&&qoNormalize(name).includes('sub')?'sub':asset);
+ let id=known.has(assetId)?assetId:'qo_'+group+'_'+index+'_'+qoNormalize(name).replace(/\s+/g,'_');if(used.has(id))id=id+'_'+index;used.add(id);
  const mode=category.selectionMode||'STANDARD';
  const price=(mode==='VEGETABLE_MIX'||category.pricingMode==='CATEGORY_SCOOP')?Number(category.pricePerScoop||0):Number(category.itemPrices?.[name]??0);
  const colors=({b_chipotle:['#c24a1e','#f39a66'],b_hung:['#f4efe2','#ffffff'],b_pesto:['#567a1f','#a3c062'],b_makhani:['#d6662a','#f7a46a']})[asset]||['#c24a1e','#f39a66'];
