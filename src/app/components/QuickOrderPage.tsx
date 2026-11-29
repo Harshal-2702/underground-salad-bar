@@ -446,7 +446,6 @@ export function QuickOrderPage() {
             title="Underground Build Your Bowl"
             src="/quick-order-reference.html"
             className="qo-reference-builder-frame"
-            onLoad={sendMenuToBuilder}
             scrolling="no"
           />
         )}
