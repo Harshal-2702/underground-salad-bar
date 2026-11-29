@@ -165,12 +165,13 @@ export function QuickOrderPage() {
   const draftTotal = priceOf(draftBowlItems);
 
   const lastMenuSignature = useRef("");
+  const builderReady = useRef(false);
   const sendBuilderMessage = (message: Record<string, unknown>) => {
     builderFrame.current?.contentWindow?.postMessage(message, window.location.origin);
   };
   const sendMenuToBuilder = () => {
     const frame = builderFrame.current;
-    if (!frame?.contentWindow || categories.length === 0) return;
+    if (!builderReady.current || !frame?.contentWindow || categories.length === 0) return;
     const signature = JSON.stringify(categories);
     if (signature === lastMenuSignature.current) return;
     lastMenuSignature.current = signature;
@@ -209,6 +210,7 @@ export function QuickOrderPage() {
       const data = event.data as { type?: string; height?: number; items?: BuilderPackedItem[] } | null;
       if (!data) return;
       if (data.type === "USB_QUICK_ORDER_READY") {
+        builderReady.current = true;
         sendMenuToBuilder();
         return;
       }
