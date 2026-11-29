@@ -5,11 +5,17 @@
   let packPending = false;
   let menuReady = false;
 
+  const closeBuilderReceipt = () => {
+    document.querySelector("#receipt")?.classList.remove("open");
+    document.querySelector("#scrim")?.classList.remove("open");
+  };
+
   const replay = (element) => {
     if (!element) return;
     const event = new MouseEvent("click", { bubbles: true, cancelable: true, view: window });
     Object.defineProperty(event, "__usbQueuedReplay", { value: true });
     element.dispatchEvent(event);
+    if (element.id === "pack") window.setTimeout(closeBuilderReceipt, 0);
   };
 
   const finishCurrent = () => {
@@ -55,7 +61,9 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       packPending = true;
+      return;
     }
+    if (pack) window.setTimeout(closeBuilderReceipt, 0);
   }, true);
 
   window.addEventListener("message", (event) => {
@@ -67,6 +75,7 @@
     if (type === "USB_QUICK_ORDER_RESET" || type === "USB_QUICK_ORDER_LOAD") {
       queue.length = 0;
       packPending = false;
+      closeBuilderReceipt();
     }
   });
 
