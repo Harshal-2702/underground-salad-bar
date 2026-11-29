@@ -1,8 +1,9 @@
-/* Keeps the reference builder responsive when users tap through ingredients faster than its animations finish. */
+/* Queues rapid ingredient taps until the original bowl animations and live menu are ready. */
 (() => {
   const queue = [];
   let active = false;
   let packPending = false;
+  let menuReady = false;
 
   const replay = (element) => {
     if (!element) return;
@@ -24,7 +25,7 @@
   };
 
   const runNext = () => {
-    if (active || queue.length === 0) return;
+    if (active || !menuReady || queue.length === 0) return;
     active = true;
     const id = queue.shift();
     const button = [...document.querySelectorAll(".pick")].find((item) => item.dataset.id === id);
@@ -40,7 +41,6 @@
 
   document.addEventListener("click", (event) => {
     if (event.__usbQueuedReplay) return;
-
     const target = event.target instanceof Element ? event.target : null;
     const pick = target?.closest(".pick");
     if (pick) {
@@ -50,7 +50,6 @@
       runNext();
       return;
     }
-
     const pack = target?.closest("#pack");
     if (pack && (active || queue.length)) {
       event.preventDefault();
@@ -61,9 +60,16 @@
 
   window.addEventListener("message", (event) => {
     const type = event.data?.type;
+    if (type === "USB_QUICK_ORDER_MENU") {
+      menuReady = true;
+      runNext();
+    }
     if (type === "USB_QUICK_ORDER_RESET" || type === "USB_QUICK_ORDER_LOAD") {
       queue.length = 0;
       packPending = false;
     }
   });
+
+  // The helper loads after the supplied builder's own message listener is installed.
+  window.parent.postMessage({ type: "USB_QUICK_ORDER_READY" }, window.location.origin);
 })();
