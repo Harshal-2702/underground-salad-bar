@@ -208,6 +208,10 @@ export function QuickOrderPage() {
       if (event.origin !== window.location.origin || event.source !== builderFrame.current?.contentWindow) return;
       const data = event.data as { type?: string; height?: number; items?: BuilderPackedItem[] } | null;
       if (!data) return;
+      if (data.type === "USB_QUICK_ORDER_READY") {
+        sendMenuToBuilder();
+        return;
+      }
       if (data.type === "USB_QUICK_ORDER_HEIGHT" && Number.isFinite(data.height)) {
         const height = Math.max(680, Math.min(4200, Math.round(data.height as number)));
         if (builderFrame.current && Math.abs(builderFrame.current.clientHeight - height) > 8) builderFrame.current.style.height = height + "px";
