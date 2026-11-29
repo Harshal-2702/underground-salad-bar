@@ -164,11 +164,17 @@ export function QuickOrderPage() {
   }, [categories, draftItems, selectedVeggies, veggieScoops, veggieCategoryId]);
   const draftTotal = priceOf(draftBowlItems);
 
+  const lastMenuSignature = useRef("");
   const sendBuilderMessage = (message: Record<string, unknown>) => {
     builderFrame.current?.contentWindow?.postMessage(message, window.location.origin);
   };
   const sendMenuToBuilder = () => {
-    if (categories.length) sendBuilderMessage({ type: "USB_QUICK_ORDER_MENU", categories });
+    const frame = builderFrame.current;
+    if (!frame?.contentWindow || categories.length === 0) return;
+    const signature = JSON.stringify(categories);
+    if (signature === lastMenuSignature.current) return;
+    lastMenuSignature.current = signature;
+    frame.contentWindow.postMessage({ type: "USB_QUICK_ORDER_MENU", categories }, window.location.origin);
   };
   const createPackedBowl = (rawItems: BuilderPackedItem[], bowlId = makeId("bowl")): Bowl | null => {
     if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 30) return null;
@@ -202,10 +208,6 @@ export function QuickOrderPage() {
       if (event.origin !== window.location.origin || event.source !== builderFrame.current?.contentWindow) return;
       const data = event.data as { type?: string; height?: number; items?: BuilderPackedItem[] } | null;
       if (!data) return;
-      if (data.type === "USB_QUICK_ORDER_READY") {
-        sendMenuToBuilder();
-        return;
-      }
       if (data.type === "USB_QUICK_ORDER_HEIGHT" && Number.isFinite(data.height)) {
         const height = Math.max(680, Math.min(4200, Math.round(data.height as number)));
         if (builderFrame.current && Math.abs(builderFrame.current.clientHeight - height) > 8) builderFrame.current.style.height = height + "px";
