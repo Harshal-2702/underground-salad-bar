@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Plus, Trash2, X } from "lucide-react";
 import { API_URL } from "../config";
 import type { Bowl, BowlItem } from "./BowlBuilder";
 import "./QuickOrderPage.css";
@@ -98,8 +98,22 @@ export function QuickOrderPage() {
   const [formError, setFormError] = useState("");
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<{ total: number; kotNumber?: string; invoiceNumber?: string } | null>(null);
-  const [showAllSummary, setShowAllSummary] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const builderFrame = useRef<HTMLIFrameElement | null>(null);
+
+  useEffect(() => {
+    if (!isCheckoutOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsCheckoutOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isCheckoutOpen]);
 
 
   useEffect(() => {
@@ -337,6 +351,7 @@ export function QuickOrderPage() {
     setSelectedVeggies(veggie?.veggieSelection ?? []);
     setVeggieScoops(veggie?.scoops ?? 0);
     setEditingBowlId(bowl.id);
+    setIsCheckoutOpen(false);
     setFormError("");
     sendBuilderMessage({
       type: "USB_QUICK_ORDER_LOAD",
@@ -362,14 +377,7 @@ export function QuickOrderPage() {
 
   const placeOrder = async () => {
     setFormError("");
-    if (!validateCustomer()) {
-      if (!form.firstName.trim() || !form.lastName.trim() || !form.phone.trim() || !form.address.trim() || !form.area) {
-        document.getElementById("qo-details")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else {
-        document.getElementById("qo-summary")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-      return;
-    }
+    if (!validateCustomer()) return;
 
     setIsPlacingOrder(true);
     try {
@@ -452,87 +460,117 @@ export function QuickOrderPage() {
           />
         )}
 
-        {formError && <p className="qo-form-error" role="alert">{formError}</p>}
-        {bowls.length > 0 && <div className="qo-saved-bowls qob-saved-bowls">
-          <div className="qo-saved-heading"><div><span>YOUR ORDER SO FAR</span><h3>{bowls.length} bowl{bowls.length !== 1 ? "s" : ""} in the making</h3></div><button type="button" className="qo-add-another" onClick={() => {
-            if (draftBowlItems.length > 0 || editingBowlId) {
-              setFormError("Save your current bowl or cancel the edit before starting another.");
-              return;
-            }
-            clearDraft();
-            document.getElementById("qo-menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }}><Plus size={15}/> Add another bowl</button></div>
-          <div className="qo-bowl-list">
-            {bowls.map((bowl, index) => <article className="qo-bowl-card" key={bowl.id}>
-              <div className="qo-bowl-card-top"><div><span>🥣 BOWL {index + 1}</span><strong>{formatMoney(bowl.total)}</strong></div><div>{bowl.items.some((item) => item.category !== veggieCategoryId) && <button type="button" onClick={() => editBowl(bowl)}>Edit</button>}<button type="button" onClick={() => duplicateBowl(bowl)}>Duplicate</button><button type="button" aria-label={"Remove bowl " + (index + 1)} onClick={() => setBowls((current) => current.filter((item) => item.id !== bowl.id))}><Trash2 size={15}/></button></div></div>
-              <p>{bowl.items.map((item) => item.category === veggieCategoryId ? item.veggieSelection?.join(", ") + " · " + item.scoops + " veggie scoop" + (item.scoops !== 1 ? "s" : "") : item.name + (item.scoops !== 1 ? " × " + item.scoops : "")).join(" · ")}</p>
-            </article>)}
-          </div>
-        </div>}
-        {errors.bowls && <p className="qo-field-error qo-bowl-error">{errors.bowls}</p>}
+        {formError && !isCheckoutOpen && <p className="qo-form-error qo-reference-error" role="alert">{formError}</p>}
       </section>
-
-      <section id="qo-details" className="qo-section">
-        <div className="qo-section-heading">
-          <div><span className="qo-section-number">02</span><h2>Now, where should we bring it?</h2></div>
-          <p>Your bowl comes first. These details get it to your door.</p>
-        </div>
-        <div className="qo-panel">
-          <div className="qo-form-grid">
-            <QuickOrderField label="First name *" value={form.firstName} placeholder="First name" autoComplete="given-name" maxLength={50} error={errors.firstName} onChange={(value) => updateForm("firstName", value)} />
-            <QuickOrderField label="Last name *" value={form.lastName} placeholder="Last name" autoComplete="family-name" maxLength={50} error={errors.lastName} onChange={(value) => updateForm("lastName", value)} />
-            <QuickOrderField label="Mobile number *" value={form.phone} placeholder="10-digit mobile number" type="tel" autoComplete="tel-national" maxLength={10} error={errors.phone} onChange={(value) => updateForm("phone", value.replace(/\D/g, "").slice(0, 10))} />
-            <div className="qo-field qo-city-field"><span>City</span><div>Pune <small>Currently delivering across Pune</small></div></div>
-            <label className="qo-field qo-address-field">
-              <span>Flat / building / street *</span>
-              <textarea rows={2} maxLength={500} placeholder="Flat, building, street and landmark" value={form.address} onChange={(event) => updateForm("address", event.target.value)} aria-invalid={Boolean(errors.address)}/>
-              {errors.address && <small className="qo-field-error">{errors.address}</small>}
-            </label>
-            <label className="qo-field">
-              <span>Delivery area *</span>
-              <select value={form.area} onChange={(event) => updateForm("area", event.target.value)} aria-invalid={Boolean(errors.area)}>
-                <option value="">Choose your area</option>
-                {deliveryAreas.map((area) => <option key={area.name} value={area.name}>{area.name}</option>)}
-              </select>
-              {errors.area && <small className="qo-field-error">{errors.area}</small>}
-            </label>
-          </div>
-          <p className="qo-form-footnote"><Check size={14}/> Your details are only used to prepare and deliver this order.</p>
-        </div>
-      </section>
-
-      <section id="qo-summary" className="qo-section qo-summary-section">
-        <div className="qo-section-heading">
-          <div><span className="qo-section-number">03</span><h2>The happy total.</h2></div>
-          <p>A clear little breakdown before it heads to our kitchen.</p>
-        </div>
-        <div className="qo-summary-panel">
-          <div className="qo-summary-main">
-            <div className="qo-summary-row"><span>Your bowls ({bowls.length})</span><strong>{formatMoney(bowlSubtotal)}</strong></div>
-            <div className="qo-summary-row"><span>Delivery {form.area ? "· " + form.area : ""}</span><strong>{form.area ? (deliveryCharge === 0 ? "FREE" : formatMoney(deliveryCharge)) : "Choose area"}</strong></div>
-            <div className="qo-summary-total"><span>Estimated total</span><strong>{formatMoney(estimatedTotal)}</strong></div>
-            <p className="qo-summary-disclaimer">No online payment required. Payment is collected on delivery. Final ingredient and delivery pricing is confirmed by our ordering system.</p>
-          </div>
-          <div className="qo-summary-side">
-            <span>YOUR KITCHEN NOTE</span>
-            <div>🥗</div>
-            <strong>Freshly made.<br/>Never boring.</strong>
-            <small>We’ll get your bowls started once you place the order.</small>
-          </div>
-        </div>
-      </section>
-
-      <footer className="qo-footer">
-        <div><strong>UNDERGROUND SALAD BAR</strong><span>Fresh bowls. Pune roots. Good energy.</span></div>
-        <span>Made with 🥬 in Pune</span>
-      </footer>
 
       {savedItemCount > 0 && <div className="qo-sticky-order">
         <div><span>{savedItemCount} bowl{savedItemCount !== 1 ? "s" : ""} saved</span><strong>{formatMoney(estimatedTotal)}</strong></div>
-        <button type="button" onClick={placeOrder} disabled={isPlacingOrder || menuLoading || Boolean(menuError) || bowls.length === 0 || Boolean(editingBowlId)}>
-          {isPlacingOrder ? "Sending to the kitchen…" : "Place order"} <ArrowRight size={17}/>
+        <button type="button" onClick={() => setIsCheckoutOpen(true)} disabled={isPlacingOrder || menuLoading || Boolean(menuError) || bowls.length === 0 || Boolean(editingBowlId)}>
+          Continue to checkout <ArrowRight size={17}/>
         </button>
       </div>}
+
+      {isCheckoutOpen && savedItemCount > 0 && (
+        <div
+          className="qo-checkout-overlay"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setIsCheckoutOpen(false); }}
+        >
+          <section className="qo-checkout-modal" role="dialog" aria-modal="true" aria-labelledby="qo-checkout-title">
+            <header className="qo-checkout-header">
+              <div>
+                <span className="qo-checkout-kicker">UNDERGROUND · CHECKOUT</span>
+                <h2 id="qo-checkout-title">Almost yours!</h2>
+                <p>Your bowls are ready. Just add a few details and we’ll get cooking.</p>
+              </div>
+              <button type="button" className="qo-checkout-close" onClick={() => setIsCheckoutOpen(false)} aria-label="Close checkout">
+                <X size={20}/>
+              </button>
+            </header>
+
+            <div className="qo-checkout-content">
+              <section className="qo-checkout-section">
+                <div className="qo-checkout-section-head">
+                  <div><span>01</span><h3>Your bowls ({bowls.length})</h3></div>
+                  <button type="button" className="qo-checkout-add" onClick={() => {
+                    if (draftBowlItems.length > 0 || editingBowlId) {
+                      setFormError("Save your current bowl or cancel the edit before starting another.");
+                      return;
+                    }
+                    setIsCheckoutOpen(false);
+                    clearDraft();
+                    window.setTimeout(() => document.getElementById("qo-menu")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+                  }}><Plus size={14}/> Add another bowl</button>
+                </div>
+                <div className="qo-checkout-bowls">
+                  {bowls.map((bowl, index) => (
+                    <article className="qo-checkout-bowl-card" key={bowl.id}>
+                      <div className="qo-checkout-bowl-copy">
+                        <div><span>🥣 BOWL {index + 1}</span><strong>{formatMoney(bowl.total)}</strong></div>
+                        <p>{bowl.items.map((item) => item.category === veggieCategoryId
+                          ? (item.veggieSelection?.join(", ") || "Vegetable mix") + " · " + item.scoops + " veggie scoop" + (item.scoops !== 1 ? "s" : "")
+                          : item.name + (item.scoops !== 1 ? " × " + item.scoops : "")
+                        ).join(" · ")}</p>
+                      </div>
+                      <div className="qo-checkout-bowl-actions">
+                        <button type="button" onClick={() => editBowl(bowl)}>Edit</button>
+                        <button type="button" onClick={() => duplicateBowl(bowl)}>Duplicate</button>
+                        <button type="button" className="qo-checkout-remove" aria-label={"Remove bowl " + (index + 1)} onClick={() => {
+                          setBowls((current) => current.filter((item) => item.id !== bowl.id));
+                          if (bowls.length === 1) setIsCheckoutOpen(false);
+                        }}><Trash2 size={15}/></button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+
+              <section className="qo-checkout-section">
+                <div className="qo-checkout-section-head">
+                  <div><span>02</span><h3>Delivery details</h3></div>
+                  <small>Where should we bring it?</small>
+                </div>
+                <div className="qo-checkout-form-grid">
+                  <QuickOrderField label="First name *" value={form.firstName} placeholder="First name" autoComplete="given-name" maxLength={50} error={errors.firstName} onChange={(value) => updateForm("firstName", value)} />
+                  <QuickOrderField label="Last name *" value={form.lastName} placeholder="Last name" autoComplete="family-name" maxLength={50} error={errors.lastName} onChange={(value) => updateForm("lastName", value)} />
+                  <QuickOrderField label="Mobile number *" value={form.phone} placeholder="10-digit mobile number" type="tel" autoComplete="tel-national" maxLength={10} error={errors.phone} onChange={(value) => updateForm("phone", value.replace(/\\D/g, "").slice(0, 10))} />
+                  <div className="qo-field qo-city-field"><span>City</span><div>Pune <small>Currently delivering across Pune</small></div></div>
+                  <label className="qo-field qo-address-field">
+                    <span>Flat / building / street *</span>
+                    <textarea rows={2} maxLength={500} placeholder="Flat, building, street and landmark" value={form.address} onChange={(event) => updateForm("address", event.target.value)} aria-invalid={Boolean(errors.address)}/>
+                    {errors.address && <small className="qo-field-error">{errors.address}</small>}
+                  </label>
+                  <label className="qo-field">
+                    <span>Delivery area *</span>
+                    <select value={form.area} onChange={(event) => updateForm("area", event.target.value)} aria-invalid={Boolean(errors.area)}>
+                      <option value="">Choose your area</option>
+                      {deliveryAreas.map((area) => <option key={area.name} value={area.name}>{area.name}</option>)}
+                    </select>
+                    {errors.area && <small className="qo-field-error">{errors.area}</small>}
+                  </label>
+                </div>
+                <p className="qo-form-footnote"><Check size={14}/> Your details are only used to prepare and deliver this order.</p>
+              </section>
+
+              <section className="qo-checkout-total">
+                <div><span>Your bowls ({bowls.length})</span><strong>{formatMoney(bowlSubtotal)}</strong></div>
+                <div><span>Delivery {form.area ? "· " + form.area : ""}</span><strong>{form.area ? (deliveryCharge === 0 ? "FREE" : formatMoney(deliveryCharge)) : "Choose area"}</strong></div>
+                <div className="qo-checkout-grand-total"><span>Estimated total</span><strong>{formatMoney(estimatedTotal)}</strong></div>
+              </section>
+
+              {errors.bowls && <p className="qo-form-error" role="alert">{errors.bowls}</p>}
+              {formError && <p className="qo-form-error" role="alert">{formError}</p>}
+            </div>
+
+            <footer className="qo-checkout-footer">
+              <div className="qo-checkout-payment-note"><strong>Cash on delivery</strong><span>No online payment needed. Final amount is confirmed by our ordering system.</span></div>
+              <button type="button" onClick={placeOrder} disabled={isPlacingOrder || menuLoading || Boolean(menuError) || bowls.length === 0 || Boolean(editingBowlId)}>
+                {isPlacingOrder ? "Sending to the kitchen…" : "Place order"} <ArrowRight size={18}/>
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
