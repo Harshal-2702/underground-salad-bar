@@ -71,5 +71,29 @@
   });
 
   // The helper loads after the supplied builder's own message listener is installed.
+  // Remove the old coral navigation row and keep only the bold help action.
+  const navigation = document.querySelector("#nav");
+  navigation?.querySelector(".links")?.remove();
+  navigation?.querySelector(":scope > img")?.remove();
+  // The customer chooses delivery details in the parent checkout dialog, not here.
+  document.querySelector(".seg[aria-label='Order type']")?.remove();
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #nav { height:54px !important; background:transparent !important; color:var(--g) !important; justify-content:flex-end !important; padding:8px 28px 0 !important; gap:0 !important; box-shadow:none !important; }
+    #nav::after { display:none !important; }
+    #nav .links, #nav > img { display:none !important; }
+    #how { color:var(--g) !important; min-height:42px !important; padding:0 10px !important; font-size:15px !important; font-weight:900 !important; }
+    #how b { display:inline !important; font-weight:900 !important; }
+    #how i { border-color:var(--g) !important; color:var(--g) !important; }
+    #howpop { top:60px !important; right:18px !important; }
+    @media (max-width:700px) {
+      #nav { height:48px !important; padding:5px 12px 0 !important; }
+      #how { font-size:14px !important; }
+      #how b { display:inline !important; }
+    }
+  `;
+  document.head.appendChild(style);
+
   window.parent.postMessage({ type: "USB_QUICK_ORDER_READY" }, window.location.origin);
 })();
