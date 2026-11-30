@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" role="img" aria-label="Wrap photo placeholder">
+  <defs>
+    <linearGradient id="tortilla" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6e4bd"/>
+      <stop offset="1" stop-color="#d5aa70"/>
+    </linearGradient>
+    <linearGradient id="cut" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff1cf"/>
+      <stop offset="1" stop-color="#e4bd83"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="180" cy="214" rx="122" ry="18" fill="#183e31" opacity=".12"/>
+  <g transform="rotate(-12 180 132)">
+    <path d="M76 52 Q99 24 133 40 L278 144 Q295 157 281 178 L257 202 Q244 216 225 203 L78 103 Q54 87 76 52Z" fill="url(#tortilla)" stroke="#bd925d" stroke-width="3"/>
+    <path d="M82 59 Q103 42 127 54 L266 152 L246 185 L91 91 Q71 79 82 59Z" fill="#2f8055"/>
+    <path d="M91 62 Q112 48 133 62 L263 154 L251 174 L104 82 Q87 72 91 62Z" fill="#8dbb58"/>
+    <path d="M96 67 Q115 57 133 70 L251 154 L239 168 L111 89 Q95 80 96 67Z" fill="#df7952"/>
+    <path d="M104 59 Q119 54 133 65 L248 148 L236 163 L118 83 Q100 71 104 59Z" fill="#f0c36e"/>
+    <path d="M76 52 Q98 27 129 42 L150 56 L99 111 L78 96 Q58 79 76 52Z" fill="url(#cut)" stroke="#bd925d" stroke-width="3"/>
+    <path d="M81 57 Q101 38 123 49 L141 61 L100 105 L83 91 Q68 77 81 57Z" fill="#2f8055"/>
+    <path d="M86 60 Q102 47 120 56 L134 66 L99 99 L87 88 Q76 75 86 60Z" fill="#f0c36e"/>
+    <path d="M92 62 Q106 54 120 62 L130 69 L99 95 L90 85 Q83 74 92 62Z" fill="#df7952"/>
+  </g>
+  <text x="180" y="242" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#315846" opacity=".8">UPLOAD WRAP PHOTO IN MENU MANAGER</text>
+</svg>
