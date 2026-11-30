@@ -8,8 +8,12 @@
  let html=pieces.join('');
  const fixes=[
   [
+   "if(n.includes('sub')||n.includes('wrap'))return'subroll';",
+   "if(n.includes('sub'))return'subroll';if(n.includes('wrap'))return'wrap';"
+  ],
+  [
    "return{id,name,sub:'',cat:group,img:asset,src:IMG[asset+'.webp']||IMG['white.webp'],lab:[.48,.82],",
-   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:category.itemImages?.[name]||IMG[asset+'.webp']||IMG['white.webp'],lab:[.48,.82],"
+   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:category.itemImages?.[name]||IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
   ],
   [
    "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}",
