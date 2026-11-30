@@ -43,6 +43,20 @@ function optionalString(body: JsonObject, field: string, maxLength: number, null
   return value.trim() || (nullable ? null : "");
 }
 
+function optionalMenuImageUrl(body: JsonObject): string | null | undefined {
+  const value = body.imageUrl;
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  if (typeof value !== "string" || value.length > 2048) throw new MenuAdminError("Choose a valid menu photo.");
+  let parsed: URL;
+  try { parsed = new URL(value); } catch { throw new MenuAdminError("Choose a valid menu photo URL."); }
+  const supabaseUrl = process.env.SUPABASE_URL;
+  if (!supabaseUrl || parsed.protocol !== "https:" || parsed.host !== new URL(supabaseUrl).host || !parsed.pathname.startsWith("/storage/v1/object/public/menu-images/")) {
+    throw new MenuAdminError("Menu photos must come from the Underground menu image library.");
+  }
+  return parsed.toString();
+}
+
 function optionalBoolean(body: JsonObject, field: string): boolean | undefined {
   const value = body[field];
   if (value === undefined) return undefined;
@@ -199,6 +213,7 @@ export const postMenuItem = controller(async (req) => {
     tag: optionalString(body, "tag", 60, true),
     tagColor: optionalString(body, "tagColor", 20, true),
     accentColor: optionalString(body, "accentColor", 20, true),
+    imageUrl: optionalMenuImageUrl(body),
     isActive: optionalBoolean(body, "isActive"),
     sortOrder: optionalInteger(body, "sortOrder"),
   });
@@ -214,6 +229,7 @@ export const patchMenuItem = controller(async (req) => {
     ...(body.tag !== undefined ? { tag: optionalString(body, "tag", 60, true) } : {}),
     ...(body.tagColor !== undefined ? { tagColor: optionalString(body, "tagColor", 20, true) } : {}),
     ...(body.accentColor !== undefined ? { accentColor: optionalString(body, "accentColor", 20, true) } : {}),
+    ...(body.imageUrl !== undefined ? { imageUrl: optionalMenuImageUrl(body) } : {}),
     ...(body.isActive !== undefined ? { isActive: optionalBoolean(body, "isActive") } : {}),
     ...(body.sortOrder !== undefined ? { sortOrder: optionalInteger(body, "sortOrder") } : {}),
   });
