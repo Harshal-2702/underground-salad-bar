@@ -12,6 +12,7 @@ type CategoryDefinition = {
   pricingMode?: "CATEGORY_SCOOP" | "ITEM_SCOOP" | "FIXED_ITEM";
   selectionMode?: "STANDARD" | "VEGETABLE_MIX" | "HALF_SCOOP_PAIR" | "FIXED_ITEM";
   itemPrices?: Record<string, number>;
+  itemImages?: Record<string, string>;
   maxSelections?: number | null;
   items: readonly string[];
   note?: string | null;
