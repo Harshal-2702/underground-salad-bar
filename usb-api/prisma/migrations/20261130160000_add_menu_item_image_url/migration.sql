@@ -1,0 +1,1 @@
+ALTER TABLE "MenuItem" ADD COLUMN "imageUrl" VARCHAR(2048);
