@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { API_URL } from "../config";
+import { supabase } from "../lib/supabase";
 import "../menu.css";
 
 type MenuItem = {
   id: string; name: string; price: number | null; isOrderable: boolean; tagline: string | null; description: string | null;
-  tag: string | null; tagColor: string | null; accentColor: string | null; isActive: boolean; sortOrder: number;
+  tag: string | null; tagColor: string | null; accentColor: string | null; imageUrl: string | null; isActive: boolean; sortOrder: number;
 };
 type MenuCategory = {
   id: string; code: string; name: string; subtitle: string; note: string | null;
@@ -16,7 +17,7 @@ type DeliveryArea = { id: string; name: string; deliveryCharge: number; isActive
 type Catalog = { categories: MenuCategory[]; deliveryAreas: DeliveryArea[] };
 type Props = { accessToken: string; signedInEmail: string; onBackToOrders: () => void; onSignOut: () => Promise<void> };
 
-const EMPTY_ITEM = { name: "", price: "", tagline: "", description: "", tag: "", isActive: true, sortOrder: "0" };
+const EMPTY_ITEM = { name: "", price: "", tagline: "", description: "", tag: "", imageUrl: "", isActive: true, sortOrder: "0" };
 const EMPTY_CATEGORY = { code: "", name: "", subtitle: "", note: "", pricingMode: "CATEGORY_SCOOP", selectionMode: "STANDARD", pricePerScoop: "", maxSelections: "", isActive: true, sortOrder: "0" };
 const EMPTY_AREA = { name: "", deliveryCharge: "0", isActive: true, sortOrder: "0" };
 const money = (value: number | null | undefined) => value === null || value === undefined ? "—" : "₹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value);
@@ -34,6 +35,8 @@ export default function MenuPage({ accessToken, signedInEmail, onBackToOrders, o
   const [itemForm, setItemForm] = useState(EMPTY_ITEM);
   const [itemEditingId, setItemEditingId] = useState<string | null>(null);
   const [itemFormOpen, setItemFormOpen] = useState(false);
+  const [itemImageFile, setItemImageFile] = useState<File | null>(null);
+  const [itemImagePreview, setItemImagePreview] = useState("");
   const [areaForm, setAreaForm] = useState(EMPTY_AREA);
   const [areaEditingId, setAreaEditingId] = useState<string | null>(null);
   const [areaFormOpen, setAreaFormOpen] = useState(false);
@@ -64,6 +67,7 @@ export default function MenuPage({ accessToken, signedInEmail, onBackToOrders, o
   }, [request]);
 
   useEffect(() => { void loadCatalog(false); }, [loadCatalog]);
+  useEffect(() => () => { if (itemImagePreview.startsWith("blob:")) URL.revokeObjectURL(itemImagePreview); }, [itemImagePreview]);
 
   const selectedCategory = catalog.categories.find((category) => category.id === selectedCategoryId) ?? null;
   const visibleCategories = catalog.categories.filter((category) => showInactive || category.isActive);
@@ -120,29 +124,44 @@ export default function MenuPage({ accessToken, signedInEmail, onBackToOrders, o
 
   const openNewItem = () => {
     if (!selectedCategory) return;
-    setItemEditingId(null); setItemForm(EMPTY_ITEM); setItemFormOpen(true);
+    setItemEditingId(null); setItemForm(EMPTY_ITEM); setItemImageFile(null); setItemImagePreview(""); setItemFormOpen(true);
   };
   const editItem = (item: MenuItem) => {
     setItemEditingId(item.id);
     setItemForm({
       name: item.name, price: item.price === null ? "" : String(item.price), tagline: item.tagline ?? "",
-      description: item.description ?? "", tag: item.tag ?? "", isActive: item.isActive, sortOrder: String(item.sortOrder),
+      description: item.description ?? "", tag: item.tag ?? "", imageUrl: item.imageUrl ?? "", isActive: item.isActive, sortOrder: String(item.sortOrder),
     });
+    setItemImageFile(null); setItemImagePreview(item.imageUrl ?? "");
     setItemFormOpen(true);
   };
   const submitItem = async (event: FormEvent) => {
     event.preventDefault();
     if (!selectedCategory) return;
-    const payload = {
-      ...itemForm,
-      price: itemForm.price === "" ? null : Number(itemForm.price),
-      sortOrder: Number(itemForm.sortOrder),
-    };
-    const path = itemEditingId
-      ? "/menu-admin/items/" + itemEditingId
-      : "/menu-admin/categories/" + selectedCategory.id + "/items";
-    const ok = await mutate(path, itemEditingId ? "PATCH" : "POST", payload, "Menu item saved. The live customer catalogue is updated.");
-    if (ok) setItemFormOpen(false);
+
+    let imageUrl: string | null = itemForm.imageUrl || null;
+    if (itemImageFile) {
+      if (!supabase) { setError("Photo upload is not configured on this Kitchen OS deployment."); return; }
+      setSaving(true); setError(""); setNotice("");
+      try {
+        const extension = itemImageFile.type === "image/png" ? "png" : itemImageFile.type === "image/webp" ? "webp" : "jpg";
+        const storagePath = "menu-items/" + (itemEditingId || ("new-" + crypto.randomUUID())) + "/" + crypto.randomUUID() + "." + extension;
+        const { error: uploadError } = await supabase.storage.from("menu-images").upload(storagePath, itemImageFile, {
+          cacheControl: "31536000", contentType: itemImageFile.type, upsert: false,
+        });
+        if (uploadError) throw uploadError;
+        imageUrl = supabase.storage.from("menu-images").getPublicUrl(storagePath).data.publicUrl;
+      } catch (caught) {
+        setError(caught instanceof Error ? "Photo upload failed: " + caught.message : "Photo upload failed. Please try again.");
+        setSaving(false);
+        return;
+      } finally { setSaving(false); }
+    }
+
+    const payload = { ...itemForm, imageUrl, price: itemForm.price === "" ? null : Number(itemForm.price), sortOrder: Number(itemForm.sortOrder) };
+    const path = itemEditingId ? "/menu-admin/items/" + itemEditingId : "/menu-admin/categories/" + selectedCategory.id + "/items";
+    const ok = await mutate(path, itemEditingId ? "PATCH" : "POST", payload, "Menu item saved. Its photo is now shared with Quick Order.");
+    if (ok) { setItemFormOpen(false); setItemImageFile(null); setItemImagePreview(""); }
   };
 
   const toggleItem = async (item: MenuItem) => {
@@ -286,6 +305,17 @@ export default function MenuPage({ accessToken, signedInEmail, onBackToOrders, o
             <label>Display order<input type="number" step="1" value={itemForm.sortOrder} onChange={(event) => setItemForm({...itemForm,sortOrder:event.target.value})}/></label>
             <label className="menu-span-2">Description<textarea rows={3} maxLength={10000} value={itemForm.description} onChange={(event) => setItemForm({...itemForm,description:event.target.value})}/></label>
             <label>Customer badge<input maxLength={60} value={itemForm.tag} onChange={(event) => setItemForm({...itemForm,tag:event.target.value})} placeholder="e.g. Best Seller"/></label>
+            <div className="menu-photo-field menu-span-2">
+              <span className="menu-photo-label">Menu photo</span>
+              <div className="menu-photo-control">
+                {itemImagePreview ? <img src={itemImagePreview} alt="Menu item preview"/> : <div className="menu-photo-empty">No photo added</div>}
+                <div className="menu-photo-actions">
+                  <label className="menu-button menu-button-secondary">{itemImageFile ? "Choose another photo" : itemImagePreview ? "Replace photo" : "Upload photo"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; if (!["image/jpeg","image/png","image/webp"].includes(file.type)) { setError("Please choose a JPG, PNG or WebP image."); return; } if (file.size > 5 * 1024 * 1024) { setError("Please choose a photo smaller than 5 MB."); return; } setError(""); setItemImageFile(file); setItemImagePreview(URL.createObjectURL(file)); }}/></label>
+                  {itemImagePreview && <button type="button" className="menu-text-action" disabled={saving} onClick={() => { setItemImageFile(null); setItemImagePreview(""); setItemForm({...itemForm,imageUrl:""}); }}>Remove photo</button>}
+                </div>
+                <small>JPG, PNG or WebP · up to 5 MB. The same photo appears in customer Quick Order.</small>
+              </div>
+            </div>
             <label className="menu-check-field"><input type="checkbox" checked={itemForm.isActive} onChange={(event) => setItemForm({...itemForm,isActive:event.target.checked})}/> Available to customers</label>
           </div>
           <p className="menu-form-hint">{selectedCategory.pricingMode === "CATEGORY_SCOOP" ? "This category has one shared scoop price. Change it using Edit rule." : "Enter an explicit item price before saving."}</p>

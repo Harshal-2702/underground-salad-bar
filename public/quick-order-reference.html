@@ -5,7 +5,37 @@
  const responses=await Promise.all(paths.map(path=>fetch(path,{cache:'no-store'})));
  if(responses.some(response=>!response.ok))throw new Error('A builder source file could not be loaded.');
  const pieces=await Promise.all(responses.map(response=>response.text()));
- const html=pieces.join('').replace('</body>','<script src="/quick-order-interaction-queue.js"><\/script></body>');
+ let html=pieces.join('');
+ const fixes=[
+  [
+   "if(n.includes('sub')||n.includes('wrap'))return'subroll';",
+   "if(n.includes('sub'))return'subroll';if(n.includes('wrap'))return'wrap';"
+  ],
+  [
+   "return{id,name,sub:'',cat:group,img:asset,src:IMG[asset+'.webp']||IMG['white.webp'],lab:[.48,.82],",
+   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:category.itemImages?.[name]||IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
+  ],
+  [
+   "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}",
+   "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,isRoll:group==='base'&&x.id==='sub',apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}"
+  ],
+  ["const isSub=()=>S.base==='sub';","const isSub=()=>Boolean(ALL[S.base]?.isRoll);"],
+  ["if(it.id==='sub'){render();settle($('#roll'))}","if(it.isRoll){render();settle($('#roll'))}"],
+  [
+   "const bowlKey=(b,f,t=S.top)=>{if(!b)return'none';if(!(f&&f.length&&BOWLIMG[b+'_'+f[0]]))return b;const k=b+'_'+f[0],g=topTag(t);return g&&BOWLIMG[k+'_'+g]?k+'_'+g:k};",
+   "const bowlKey=(b,f)=>{if(!b)return'none';return f&&f.length&&BOWLIMG[b+'_'+f[0]]?b+'_'+f[0]:b};"
+  ],
+  [
+   "const h=port?Math.max(window.innerHeight,document.documentElement.scrollHeight,document.body.scrollHeight):window.innerHeight;",
+   "const h=port?Math.max(window.innerHeight,document.getElementById('stage')?.scrollHeight||0):window.innerHeight;"
+  ],
+  [".port #stage{display:flex;flex-direction:column;padding-bottom:100px}",".port #stage{display:flex;flex-direction:column;padding-bottom:0}"]
+ ];
+ for(const [before,after] of fixes){
+  if(!html.includes(before))throw new Error('Expected original bowl-builder rule was not found: '+before.slice(0,60));
+  html=html.replace(before,after);
+ }
+ html=html.replace('</body>','<script src="/quick-order-interaction-queue.js"><\/script></body>');
  const parsed=new DOMParser().parseFromString(html,'text/html');
  document.title=parsed.title;
  document.documentElement.lang=parsed.documentElement.lang||'en';

@@ -12,6 +12,7 @@ type CategoryDefinition = {
   pricingMode?: "CATEGORY_SCOOP" | "ITEM_SCOOP" | "FIXED_ITEM";
   selectionMode?: "STANDARD" | "VEGETABLE_MIX" | "HALF_SCOOP_PAIR" | "FIXED_ITEM";
   itemPrices?: Record<string, number>;
+  itemImages?: Record<string, string>;
   maxSelections?: number | null;
   items: readonly string[];
   note?: string | null;
@@ -134,7 +135,10 @@ export function QuickOrderPage() {
 
   useEffect(() => {
     let active = true;
-    fetch(API_URL + "/menu")
+    const menuUrl = window.location.hostname.endsWith(".vercel.app")
+      ? "/api/preview-menu"
+      : API_URL + "/menu";
+    fetch(menuUrl)
       .then(async (response) => { if (!response.ok) throw new Error("Menu unavailable"); return response.json(); })
       .then((catalogue) => {
         if (!active) return;
@@ -377,6 +381,10 @@ export function QuickOrderPage() {
 
   const placeOrder = async () => {
     setFormError("");
+    if (window.location.hostname.endsWith(".vercel.app")) {
+      setFormError("Preview only: orders are disabled and will not be sent to the kitchen.");
+      return;
+    }
     if (!validateCustomer()) return;
 
     setIsPlacingOrder(true);

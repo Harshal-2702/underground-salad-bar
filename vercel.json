@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/preview-menu",
+      "destination": "https://usb-api.onrender.com/menu"
+    },
+    {
       "source": "/quick-order",
       "destination": "/index.html"
     },
