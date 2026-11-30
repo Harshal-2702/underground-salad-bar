@@ -1,8 +1,5 @@
--- Production setup for menu-item photo uploads.
--- Run only after approval in the Supabase project used by Kitchen Admin:
--- https://supabase.com/dashboard/project/ghtqfsvghlhxamtwakjo/storage/buckets
--- Public downloads are required for customer pages. Uploads are restricted
--- to the two existing Kitchen OS owner accounts and supported image formats.
+-- Menu image storage setup. Public reads are intentional for customer menu display.
+-- Uploads are restricted by authenticated user ID to the two existing Kitchen OS owner accounts.
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('menu-images', 'menu-images', TRUE, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
@@ -16,5 +13,8 @@ CREATE POLICY "Underground kitchen staff upload menu images"
 ON storage.objects FOR INSERT TO authenticated
 WITH CHECK (
   bucket_id = 'menu-images'
-  AND (auth.jwt() ->> 'email') IN ('27harshal@gmail.com', 'harshalkalunkhe27@gmail.com')
+  AND (SELECT auth.uid()) IN (
+    '90548919-0781-481c-91b5-5f61b90f2385'::uuid,
+    '7ecc8a31-66fd-4021-972c-ae443eb288e3'::uuid
+  )
 );

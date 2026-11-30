@@ -138,6 +138,7 @@ export default function MenuPage({ accessToken, signedInEmail, onBackToOrders, o
   const submitItem = async (event: FormEvent) => {
     event.preventDefault();
     if (!selectedCategory) return;
+
     let imageUrl: string | null = itemForm.imageUrl || null;
     if (itemImageFile) {
       if (!supabase) { setError("Photo upload is not configured on this Kitchen OS deployment."); return; }
@@ -156,6 +157,7 @@ export default function MenuPage({ accessToken, signedInEmail, onBackToOrders, o
         return;
       } finally { setSaving(false); }
     }
+
     const payload = { ...itemForm, imageUrl, price: itemForm.price === "" ? null : Number(itemForm.price), sortOrder: Number(itemForm.sortOrder) };
     const path = itemEditingId ? "/menu-admin/items/" + itemEditingId : "/menu-admin/categories/" + selectedCategory.id + "/items";
     const ok = await mutate(path, itemEditingId ? "PATCH" : "POST", payload, "Menu item saved. Its photo is now shared with Quick Order.");
@@ -308,10 +310,10 @@ export default function MenuPage({ accessToken, signedInEmail, onBackToOrders, o
               <div className="menu-photo-control">
                 {itemImagePreview ? <img src={itemImagePreview} alt="Menu item preview"/> : <div className="menu-photo-empty">No photo added</div>}
                 <div className="menu-photo-actions">
-                  <label className="menu-button menu-button-secondary">{itemImageFile ? "Choose another photo" : itemImagePreview ? "Replace photo" : "Upload photo"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; if (file.size > 5 * 1024 * 1024) { setError("Please choose a photo smaller than 5 MB."); return; } setError(""); setItemImageFile(file); setItemImagePreview(URL.createObjectURL(file)); }}/></label>
+                  <label className="menu-button menu-button-secondary">{itemImageFile ? "Choose another photo" : itemImagePreview ? "Replace photo" : "Upload photo"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; if (!["image/jpeg","image/png","image/webp"].includes(file.type)) { setError("Please choose a JPG, PNG or WebP image."); return; } if (file.size > 5 * 1024 * 1024) { setError("Please choose a photo smaller than 5 MB."); return; } setError(""); setItemImageFile(file); setItemImagePreview(URL.createObjectURL(file)); }}/></label>
                   {itemImagePreview && <button type="button" className="menu-text-action" disabled={saving} onClick={() => { setItemImageFile(null); setItemImagePreview(""); setItemForm({...itemForm,imageUrl:""}); }}>Remove photo</button>}
                 </div>
-                <small>JPG, PNG or WebP · up to 5 MB. Shared with the customer Quick Order builder.</small>
+                <small>JPG, PNG or WebP · up to 5 MB. The same photo appears in customer Quick Order.</small>
               </div>
             </div>
             <label className="menu-check-field"><input type="checkbox" checked={itemForm.isActive} onChange={(event) => setItemForm({...itemForm,isActive:event.target.checked})}/> Available to customers</label>

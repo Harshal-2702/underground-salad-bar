@@ -49,9 +49,10 @@ function optionalMenuImageUrl(body: JsonObject): string | null | undefined {
   if (value === null || value === "") return null;
   if (typeof value !== "string" || value.length > 2048) throw new MenuAdminError("Choose a valid menu photo.");
   let parsed: URL;
-  try { parsed = new URL(value); } catch { throw new MenuAdminError("Choose a valid menu photo URL."); }
+  try { parsed = new URL(value.trim()); } catch { throw new MenuAdminError("Choose a valid menu photo URL."); }
   const supabaseUrl = process.env.SUPABASE_URL;
-  if (!supabaseUrl || parsed.protocol !== "https:" || parsed.host !== new URL(supabaseUrl).host || !parsed.pathname.startsWith("/storage/v1/object/public/menu-images/")) {
+  if (!supabaseUrl || parsed.protocol !== "https:" || parsed.host !== new URL(supabaseUrl).host ||
+      !parsed.pathname.startsWith("/storage/v1/object/public/menu-images/") || parsed.search || parsed.hash) {
     throw new MenuAdminError("Menu photos must come from the Underground menu image library.");
   }
   return parsed.toString();
