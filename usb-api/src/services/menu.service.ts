@@ -44,6 +44,7 @@ export async function getAdminMenuCatalog() {
         tag: item.tag,
         tagColor: item.tagColor,
         accentColor: item.accentColor,
+        imageUrl: item.imageUrl,
         isActive: item.isActive,
         isOrderable: item.isActive && (category.pricingMode === "CATEGORY_SCOOP" ? category.pricePerScoop !== null : item.price !== null),
         sortOrder: item.sortOrder,
@@ -81,6 +82,11 @@ export async function getPublicMenuCatalog() {
           category.items
             .filter((item) => item.isActive && item.price !== null)
             .map((item) => [item.name, item.price as number]),
+        ),
+        itemImages: Object.fromEntries(
+          category.items
+            .filter((item) => item.isActive && item.imageUrl)
+            .map((item) => [item.name, item.imageUrl as string]),
         ),
       })),
     signatureBowls: (signature?.isActive ? signature.items.filter((item) => item.isActive && item.price !== null) : []).map((item) => ({
