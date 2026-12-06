@@ -11,6 +11,7 @@ type MenuCategory = {
   pricingMode?: "CATEGORY_SCOOP" | "ITEM_SCOOP" | "FIXED_ITEM";
   selectionMode?: "STANDARD" | "VEGETABLE_MIX" | "HALF_SCOOP_PAIR" | "FIXED_ITEM";
   itemPrices?: Record<string, number>;
+  itemImages?: Record<string, string>;
   maxSelections?: number | null;
   items: readonly string[];
   note?: string | null;
@@ -113,8 +114,10 @@ function ItemCard({
       onDrag={(event) => { if (event.currentTarget.classList.contains("is-dragging")) return; event.currentTarget.classList.add("is-dragging"); }}
       title="Drag this ingredient into the bowl, or use Add"
     >
-      <div className={"qob-item-art " + (SPRITE_MAP[item] ? "has-photo" : "")} aria-hidden="true">
-        {SPRITE_MAP[item] ? (
+      <div className={"qob-item-art " + (category.itemImages?.[item] || SPRITE_MAP[item] ? "has-photo" : "")} aria-hidden="true">
+        {category.itemImages?.[item] ? (
+          <img className="qob-item-image" src={category.itemImages[item]} alt="" style={{ objectFit: category.id === "dressing" ? "contain" : "cover" }}/>
+        ) : SPRITE_MAP[item] ? (
           <span className="qob-item-photo" style={{
             backgroundImage: "url(" + INGREDIENT_SPRITE + ")",
             backgroundPosition: (SPRITE_MAP[item][0] * 50) + "% " + (SPRITE_MAP[item][1] * 50) + "%",
@@ -392,7 +395,8 @@ export default function QuickOrderBowlBuilder({
                 title={"Remove " + pick.name}
               >
                 <span>{itemEmoji(pick.name)} {pick.name}</span>
-                <small>{pick.scoops % 1 === 0 ? pick.scoops : pick.scoops.toFixed(1)}×</small>
+                <small>{pick.scoops % 1 === 0 ? pick.scoops : pick.scoops.toFixed(1)} × {formatMoney(pick.price)}</small>
+                <strong>{formatMoney(pick.scoops * pick.price)}</strong>
                 <b>×</b>
               </button>
             )) : <span className="qob-selection-empty">Your picks will show up here.</span>}

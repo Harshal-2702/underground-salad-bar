@@ -48,8 +48,10 @@ function optionalMenuImageUrl(body: JsonObject): string | null | undefined {
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
   if (typeof value !== "string" || value.length > 2048) throw new MenuAdminError("Choose a valid menu photo.");
+  const normalized = value.trim();
+  if (/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(normalized)) return normalized;
   let parsed: URL;
-  try { parsed = new URL(value.trim()); } catch { throw new MenuAdminError("Choose a valid menu photo URL."); }
+  try { parsed = new URL(normalized); } catch { throw new MenuAdminError("Choose a valid menu photo URL."); }
   const supabaseUrl = process.env.SUPABASE_URL;
   if (!supabaseUrl || parsed.protocol !== "https:" || parsed.host !== new URL(supabaseUrl).host ||
       !parsed.pathname.startsWith("/storage/v1/object/public/menu-images/") || parsed.search || parsed.hash) {

@@ -222,6 +222,9 @@ export default function MenuPage({ accessToken, signedInEmail, onBackToOrders, o
                 {visibleCategories.map((category) => (
                   <div key={category.id} className={"menu-category-row " + (selectedCategoryId === category.id ? "selected" : "")}>
                     <button className="menu-category-select" onClick={() => setSelectedCategoryId(category.id)}>
+                      {category.items.find((item) => item.isActive && item.imageUrl)?.imageUrl ? (
+                        <img className="menu-category-thumb" src={category.items.find((item) => item.isActive && item.imageUrl)?.imageUrl ?? ""} alt="" />
+                      ) : <span className="menu-category-thumb menu-category-thumb-empty">{category.name.slice(0,1)}</span>}
                       <span><strong>{category.name}</strong><small>{category.items.filter((item) => item.isActive).length} active items · {category.pricingMode === "ITEM_SCOOP" ? "Individual prices" : category.pricingMode === "FIXED_ITEM" ? "Fixed price" : money(category.pricePerScoop) + " / scoop"}</small></span>
                       <span className={"menu-status " + (category.isActive ? "active" : "")}>{category.isActive ? "Live" : "Hidden"}</span>
                     </button>
@@ -249,7 +252,10 @@ export default function MenuPage({ accessToken, signedInEmail, onBackToOrders, o
                   <div className="menu-table-head"><span>Menu item</span><span>Price</span><span>Status</span><span>Actions</span></div>
                   {visibleItems.map(({ category: _category, ...item }) => (
                     <div className="menu-item-row" key={item.id}>
-                      <div className="menu-item-name"><strong>{item.name}</strong>{item.description && <small>{item.description}</small>}</div>
+                      <div className="menu-item-name">
+                        {item.imageUrl ? <img className="menu-item-thumb" src={item.imageUrl} alt="" /> : <span className="menu-item-thumb menu-item-thumb-empty">{item.name.slice(0,1)}</span>}
+                        <div className="menu-item-copy"><strong>{item.name}</strong>{item.description && <small>{item.description}</small>}</div>
+                      </div>
                       <div className="menu-item-price">{selectedCategory.pricingMode === "CATEGORY_SCOOP" ? money(selectedCategory.pricePerScoop) + " / scoop" : item.price !== null ? money(item.price) + (selectedCategory.pricingMode === "FIXED_ITEM" ? "" : " / scoop") : "Set price"}</div>
                       <span className={"menu-status " + (item.isOrderable ? "active" : "")}>{!item.isActive ? "Hidden" : item.isOrderable ? "Available" : "Needs price"}</span>
                       <div className="menu-row-actions"><button className="menu-text-action" onClick={() => editItem(item)}>Edit</button><button className="menu-text-action" onClick={() => void toggleItem(item)}>{item.isActive ? "Hide" : "Show"}</button></div>

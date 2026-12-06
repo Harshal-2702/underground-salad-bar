@@ -69,17 +69,21 @@ const LAYER_COLORS = {
 
 
 // Visual bowl preview
-function RealisticBowlPreview({ selectedItems, selectedVeggies, veggieScoops }: {
+function RealisticBowlPreview({ selectedItems, selectedVeggies, veggieScoops, itemImages }: {
   selectedItems: BowlItem[];
   selectedVeggies: string[];
   veggieScoops: number;
+  itemImages: Record<string, string>;
 }) {
-  const hasBase    = selectedItems.some(i => i.category === 'base');
+  const selectedBase = selectedItems.find(i => i.category === 'base');
+  const wrapBase = selectedBase?.name.toLowerCase().includes("wrap") ? selectedBase : undefined;
+  const dressings = selectedItems.filter(i => i.category === 'dressing');
+  const toppings = selectedItems.filter(i => i.category === 'toppings');
+  const hasBase = Boolean(selectedBase);
   const proteins   = selectedItems.filter(i => i.category === 'protein');
   const hasVeggies = selectedVeggies.length > 0 || veggieScoops > 0;
   const hasBeans   = selectedItems.some(i => i.category === 'beans');
-  const hasDressing= selectedItems.some(i => i.category === 'dressing');
-  const isEmpty    = !hasBase && proteins.length === 0 && !hasVeggies && !hasBeans && !hasDressing;
+  const isEmpty = !hasBase && proteins.length === 0 && !hasVeggies && !hasBeans && toppings.length === 0 && dressings.length === 0;
 
   return (
     <div className="relative w-44 h-44 mx-auto select-none">
@@ -94,15 +98,9 @@ function RealisticBowlPreview({ selectedItems, selectedVeggies, veggieScoops }: 
           </div>
         )}
 
-        {/* BASE layer — rice/wrap fills bottom */}
-        {hasBase && (
-          <motion.div
-            initial={{ scaleY: 0, originY: 1 }}
-            animate={{ scaleY: 1 }}
-            className="absolute bottom-0 left-0 right-0 h-[55%] rounded-b-full"
-            style={{ background: 'linear-gradient(180deg, #f0c870 0%, #c8913a 100%)' }}
-          />
-        )}
+        {/* BASE layer — the wrap gets its own tortilla treatment */}
+        {hasBase && <motion.div initial={{ scaleY: 0, originY: 1 }} animate={{ scaleY: 1 }} className="absolute bottom-0 left-0 right-0 h-[55%] rounded-b-full" style={{ background: wrapBase ? 'linear-gradient(145deg, #e5c58e 0%, #c79755 52%, #9f6b35 100%)' : 'linear-gradient(180deg, #f0c870 0%, #c8913a 100%)' }} />}
+        {wrapBase && itemImages[wrapBase.name] && <motion.div initial={{ opacity: 0, scale: .9 }} animate={{ opacity: 1, scale: 1 }} className="absolute z-20 left-[16%] top-[22%] w-[68%] h-[52%] rounded-[45%] overflow-hidden border-[3px] border-[#e9d5ad] shadow-md bg-[#f2e2c2]"><img src={itemImages[wrapBase.name]} alt="Selected wrap base" className="h-full w-full object-contain p-1" /></motion.div>}
 
         {/* PROTEIN — scoop-shaped blobs mid-bowl */}
         {proteins.map((p, pi) => (
@@ -153,15 +151,16 @@ function RealisticBowlPreview({ selectedItems, selectedVeggies, veggieScoops }: 
           />
         ))}
 
-        {/* DRESSING — translucent drizzle */}
-        {hasDressing && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="absolute inset-0 rounded-full"
-            style={{ background: 'radial-gradient(ellipse at 55% 35%, rgba(233,138,21,0.45) 0%, transparent 55%)' }}
-          />
-        )}
+        {/* Toppings — visible ingredient pieces on the bowl */}
+        {toppings.filter(item => /kidney|chickpea/i.test(item.name)).map((item, index) => <motion.div key={item.id} initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute z-20 w-7 h-7 rounded-full overflow-hidden border border-white shadow" style={{ top: `${48 + index * 13}%`, left: `${15 + index * 30}%` }}>{itemImages[item.name] ? <img src={itemImages[item.name]} alt={item.name} className="w-full h-full object-cover" /> : <span>🫘</span>}</motion.div>)}
+        {/* DRESSING — animated sauce drizzle and bottle markers */}
+        {dressings.map((dressing, index) => {
+          const tones: Record<string, string> = { chipotle: "#c65328", "hung curd": "#eee5cf", pesto: "#557d31", makhani: "#d86e32" };
+          const tone = tones[dressing.name.toLowerCase()] ?? "#df8738";
+          const path = index % 2 === 0 ? "M12 28 C34 4 45 70 72 42 S119 12 142 49 S160 61 169 36" : "M18 58 C40 20 52 68 83 34 S126 70 160 22";
+          return <motion.svg key={dressing.id} viewBox="0 0 180 90" className="absolute z-30 inset-x-[9%] top-[18%] w-[82%] h-[52%] pointer-events-none" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><motion.path d={path} fill="none" stroke={tone} strokeWidth="5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: .65, ease: "easeOut" }} opacity=".92" /><motion.path d={path} fill="none" stroke="#fff4dc" strokeWidth="1.2" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: .65, delay: .08, ease: "easeOut" }} opacity=".7" /></motion.svg>;
+        })}
+        {dressings.length > 0 && <div className="absolute z-40 -top-1 left-1/2 -translate-x-1/2 flex items-start justify-center gap-1">{dressings.map((dressing, index) => <motion.div key={dressing.id} initial={{ opacity: 0, y: -6, rotate: -8 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ duration: .25, delay: index * .06 }} className="w-7 h-10 rounded-md bg-white/80 border border-[#d4c7ad] shadow-sm overflow-hidden" title={dressing.name + " dressing"}>{itemImages[dressing.name] ? <img src={itemImages[dressing.name]} alt={dressing.name + " dressing"} className="h-full w-full object-contain" /> : <span className="text-[7px] font-bold text-[#6f4b2b]">{dressing.name}</span>}</motion.div>)}</div>}
       </div>
 
       {/* Bowl rim highlight */}
@@ -176,6 +175,7 @@ export function BowlBuilder({ isOpen, onClose, onAddToCart }: BowlBuilderProps) 
     note?:string|null; pricingMode?: "CATEGORY_SCOOP" | "ITEM_SCOOP" | "FIXED_ITEM";
     selectionMode?: "STANDARD" | "VEGETABLE_MIX" | "HALF_SCOOP_PAIR" | "FIXED_ITEM";
     itemPrices?: Record<string, number>;
+    itemImages?: Record<string, string>;
     maxSelections?: number | null;
   }>>([]);
   const [menuLoading, setMenuLoading] = useState(true);
@@ -326,6 +326,17 @@ const getCurrentSelection = () => {
 };
 
 const calculateCurrentTotal = () => calculateTotal(getCurrentSelection());
+
+  const getSummarySelection = () => {
+    const lines = selectedItems.filter((item) => !veggieCategory || item.category !== veggieCategoryId);
+    if (veggieCategory && veggieScoops > 0 && selectedVeggies.length > 0) lines.push({ id: "current-veggie-summary", name: "Veggie Scoop", category: veggieCategoryId, price: unitPriceFor(veggieCategoryId, "Veggie Scoop"), scoops: veggieScoops, veggieSelection: selectedVeggies });
+    return lines;
+  };
+  const formatSummaryMoney = (value: number) => "₹" + value.toFixed(2).replace(/\.00$/, "");
+  const summaryItems = getSummarySelection();
+  const summaryTotal = calculateTotal(summaryItems);
+  const summaryScoops = summaryItems.reduce((sum, item) => sum + item.scoops, 0);
+  const itemImages = categories.reduce<Record<string, string>>((all, category) => ({ ...all, ...(category.itemImages ?? {}) }), {});
 
   const saveVeggies = () => {
     if (currentCategory.selectionMode !== "VEGETABLE_MIX") return;
@@ -501,22 +512,8 @@ const handleClose = () => {
                   const scoops = getItemScoops(item);
                   const itemObj = selectedItems.find(i => i.name === item && i.category === currentCategory.id);
                   return (
-                    <motion.div key={item} layout
-                      className={`relative group rounded-2xl border overflow-hidden transition-all cursor-pointer ${scoops > 0 ? 'border-[#1F3D2B] shadow-md ring-1 ring-[#1F3D2B]/20' : 'border-[#1A1209]/10 bg-white hover:border-[#1F3D2B]/30'}`}
-                      onClick={() => handleAddItem(item)}
-                    >
-                      {/* Thumbnail 
-                      <div className="aspect-[4/3] overflow-hidden bg-[#F0E8D0]">
-                        <img
-                          src={INGREDIENT_IMGS[item] || 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=120&h=120&fit=crop&auto=format'}
-                          alt={item}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        
-                        {scoops > 0 && (
-                          <div className="absolute inset-0 bg-[#1F3D2B]/10" />
-                        )}
-                      </div>*/}
+                    <div key={item} className={`relative group rounded-2xl border overflow-hidden transition-none cursor-pointer ${scoops > 0 ? 'border-[#1F3D2B] shadow-md ring-1 ring-[#1F3D2B]/20' : 'border-[#1A1209]/10 bg-white hover:border-[#1F3D2B]/30'}`} onClick={() => handleAddItem(item)}>
+                      <div className="aspect-[4/3] overflow-hidden bg-[#F0E8D0] flex items-center justify-center">{currentCategory.itemImages?.[item] ? <img src={currentCategory.itemImages[item]} alt={item} className={`h-full w-full ${currentCategory.id === "dressing" ? "object-contain p-2" : "object-cover"}`} /> : <span className="text-3xl text-[#1F3D2B]/30">{item.slice(0,1)}</span>}</div>
 
                       <div className="p-3">
                         <p className={`font-['Sora'] font-semibold text-sm mb-2 ${scoops > 0 ? 'text-[#1F3D2B]' : 'text-[#1A1209]'}`}>{item}</p>
@@ -525,12 +522,12 @@ const handleClose = () => {
                           {scoops > 0 ? (
                             <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
                               <button onClick={() => itemObj && handleRemoveItem(itemObj.id)}
-                                className="w-6 h-6 rounded-full border border-[#1F3D2B] text-[#1F3D2B] flex items-center justify-center hover:bg-[#1F3D2B] hover:text-white transition-colors">
+                                className="w-6 h-6 rounded-full border border-[#1F3D2B] text-[#1F3D2B] flex items-center justify-center hover:bg-[#1F3D2B] hover:text-white transition-none">
                                 <Minus className="w-3 h-3" />
                               </button>
                               <span className="font-['Anton'] text-base text-[#1F3D2B]">{scoops}</span>
                               <button onClick={() => handleAddItem(item)}
-                                className="w-6 h-6 rounded-full bg-[#1F3D2B] text-white flex items-center justify-center hover:bg-[#162d1f] transition-colors">
+                                className="w-6 h-6 rounded-full bg-[#1F3D2B] text-white flex items-center justify-center hover:bg-[#162d1f] transition-none">
                                 <Plus className="w-3 h-3" />
                               </button>
                             </div>
@@ -547,7 +544,7 @@ const handleClose = () => {
                           <span className="font-['Anton'] text-xs">{scoops}</span>
                         </div>
                       )}
-                    </motion.div>
+                    </div>
                   );
                 })}
               </div>
@@ -558,10 +555,11 @@ const handleClose = () => {
           <div className="hidden lg:flex w-72 border-l border-[#1A1209]/8 flex-col shrink-0">
             <div className="flex-1 flex flex-col items-center justify-center p-6 bg-white/40">
               <p className="font-['Sora'] text-[#1A1209]/40 text-xs font-semibold tracking-widest uppercase mb-4">Your Bowl</p>
-              <RealisticBowlPreview selectedItems={selectedItems} selectedVeggies={selectedVeggies} veggieScoops={veggieScoops} />
+              <RealisticBowlPreview selectedItems={summaryItems} selectedVeggies={selectedVeggies} veggieScoops={veggieScoops} itemImages={itemImages} />
 
+              <div className="mt-4 w-full max-h-40 overflow-y-auto rounded-xl bg-white/80 p-3 border border-[#1A1209]/8"><p className="font-['Sora'] text-[10px] font-bold tracking-widest uppercase text-[#1A1209]/40 mb-2">Selected items</p>{summaryItems.length === 0 ? <p className="font-['Sora'] text-xs text-[#1A1209]/40">Your ingredients and prices will show here.</p> : summaryItems.map((item) => <div key={item.id} className="flex items-start justify-between gap-2 py-1.5 border-b border-[#1A1209]/6 last:border-0"><div className="min-w-0"><p className="font-['Sora'] text-[11px] font-semibold text-[#1F3D2B] leading-tight">{item.name}</p><p className="font-['Sora'] text-[10px] text-[#1A1209]/50">{item.scoops} scoop{item.scoops === 1 ? "" : "s"} × {formatSummaryMoney(item.price)}</p></div><strong className="font-['Sora'] text-[11px] text-[#1F3D2B] whitespace-nowrap">{formatSummaryMoney(item.price * item.scoops)}</strong></div>)}</div>
               {/* Ingredient layer legend */}
-              <div className="mt-5 w-full space-y-1.5">
+              <div className="mt-4 w-full space-y-1.5">
                 {Object.entries(LAYER_COLORS).map(([cat, info]) => {
                   const filled = cat === 'veggies'
                     ? (selectedVeggies.length > 0 || veggieScoops > 0)
@@ -578,25 +576,17 @@ const handleClose = () => {
             <div className="p-5 bg-white/60 border-t border-[#1A1209]/8">
               <div className="flex items-center justify-between mb-1">
                 <span className="font-['Sora'] text-[#1A1209]/50 text-xs">Bowl total</span>
-                <span className="font-['Anton'] text-[#1F3D2B] text-2xl">₹{calculateCurrentTotal()}</span>
+                <span className="font-['Anton'] text-[#1F3D2B] text-2xl">{formatSummaryMoney(summaryTotal)}</span>
               </div>
               <p className="font-['Sora'] text-[#1A1209]/40 text-xs">
-                {selectedItems.reduce((s, i) => s + i.scoops, 0) + veggieScoops} scoops selected
+                {summaryScoops} scoops selected
               </p>
             </div>
           </div>
         </div>
 
         {/* Mobile summary bar */}
-        <div className="lg:hidden shrink-0 bg-white/80 border-t border-[#1A1209]/8 px-5 py-3 flex items-center justify-between">
-          <div>
-            <p className="font-['Sora'] text-[#1A1209]/50 text-xs">Bowl total</p>
-            <span className="font-['Anton'] text-[#1F3D2B] text-xl">₹{calculateCurrentTotal()}</span>
-          </div>
-          <span className="font-['Sora'] text-[#1A1209]/40 text-xs">
-            {selectedItems.reduce((s, i) => s + i.scoops, 0) + veggieScoops} scoops
-          </span>
-        </div>
+        <div className="lg:hidden shrink-0 bg-white/90 border-t border-[#1A1209]/8 px-5 py-3">{summaryItems.length > 0 && <div className="max-h-24 overflow-y-auto mb-2">{summaryItems.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 py-1"><span className="font-['Sora'] text-[11px] text-[#1A1209]/70 min-w-0 truncate">{item.name} · {item.scoops}× {formatSummaryMoney(item.price)}</span><strong className="font-['Sora'] text-[11px] text-[#1F3D2B] whitespace-nowrap">{formatSummaryMoney(item.price * item.scoops)}</strong></div>)}</div>}<div className="flex items-center justify-between"><div><p className="font-['Sora'] text-[#1A1209]/50 text-xs">Bowl total</p><span className="font-['Anton'] text-[#1F3D2B] text-xl">{formatSummaryMoney(summaryTotal)}</span></div><span className="font-['Sora'] text-[#1A1209]/40 text-xs">{summaryScoops} scoops selected</span></div></div>
 
         {/* Footer nav */}
         <div className="shrink-0 px-5 lg:px-7 py-5 bg-[#FAF5E4] border-t border-[#1A1209]/8 flex gap-3">
