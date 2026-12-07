@@ -13,7 +13,7 @@
   ],
   [
    "const asset=qoAsset(group,name),known=new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce']);",
-   "const asset=qoAsset(group,name),known=new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce','rajma','chana']);"
+   "const asset=qoAsset(group,name),known=new Set(['white','brown','pasta','greens','wrap','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce','rajma','chana']);"
   ],
   [
    "if(n.includes('sub')||n.includes('wrap'))return'subroll';",
@@ -21,7 +21,7 @@
   ],
   [
    "return{id,name,sub:'',cat:group,img:asset,src:IMG[asset+'.webp']||IMG['white.webp'],lab:[.48,.82],",
-   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
+   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])sub(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
   ],
   [
    "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}",
@@ -41,6 +41,12 @@
   if(count!==1)throw new Error('Quick Order customer patch failed ('+label+'): expected one match, found '+count);
   html=html.replace(before,()=>after);
  }
+
+ patchCustomerSource(
+  'rename Pack It to Add more bowl',
+  '<button id="pack" disabled>Pack it ↗</button>',
+  '<button id="pack" disabled>Add more bowl ↗</button>'
+ );
 
  patchCustomerSource(
   'add Place Order button beside Pack It',
@@ -196,9 +202,10 @@
  .scoop-controls button{display:grid;place-items:center;width:22px;height:22px;min-height:22px;padding:0;border:0;border-radius:50%;background:var(--g);color:var(--cr);font-size:15px;font-weight:900;line-height:1}
  .scoop-controls .scoop-value{min-width:14px;text-align:center;color:var(--ink);font-size:11px;font-weight:900;font-variant-numeric:tabular-nums}
 
- #bar #place-order{background:var(--c);color:var(--cr);border-radius:99px;padding:0 14px;min-height:44px;white-space:nowrap;box-shadow:0 3px 0 var(--cd)}
- #bar #place-order:disabled{opacity:.45;cursor:not-allowed}
- #bar #place-order:hover:not(:disabled){filter:brightness(1.05)}
+ #bar #pack,#bar #place-order{background:var(--g);color:var(--cr);border-radius:99px;padding:0 18px;min-height:44px;white-space:nowrap;box-shadow:0 3px 0 var(--gd);transition:transform .16s,filter .16s}
+ #bar #pack:hover:not(:disabled),#bar #place-order:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.05)}
+ #bar #pack:disabled,#bar #place-order:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+ .port #bar #pack,.port #bar #place-order{min-height:40px;padding:0 9px;font-size:11px}
 
  `;
  if(!html.includes('</head>'))throw new Error('Builder HTML head was not found for customer styles.');
