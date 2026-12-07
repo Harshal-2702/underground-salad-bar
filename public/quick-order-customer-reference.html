@@ -242,7 +242,7 @@
   if(!html.includes(before))throw new Error('Expected original bowl-builder rule was not found: '+before.slice(0,60));
   html=html.replace(before,()=>after);
  }
- html=html.replace('</body>','<script src="/quick-order-wrap-assets.js"><\\/script><script src="/quick-order-customer-interaction-queue.js"><\\/script></body>');
+ html=html.replace('</body>','<script src="/quick-order-wrap-assets.js"><\/script><script src="/quick-order-customer-interaction-queue.js"><\/script></body>');
  const parsed=new DOMParser().parseFromString(html,'text/html');
  document.title=parsed.title;
  document.documentElement.lang=parsed.documentElement.lang||'en';
