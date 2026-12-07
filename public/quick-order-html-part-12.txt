@@ -219,7 +219,7 @@ $('#pack').onclick=()=>{const d=new Date();$('#rmeta').textContent=`UG-${1000+Ma
   const r=[['Base',S.base?ALL[S.base].name:'—'],['Filling',S.fill.map(i=>nm(ALL[i])).join(', ')||'—'],['Dressing',S.sauce.map(i=>ALL[i].name).join(', ')||'None'],['Toppings',S.top.filter(t=>t!=='lettuce').map(i=>ALL[i].name).join(', ')||'None']];
   if(S.top.includes('lettuce'))r.push(['On the side','Lettuce']);
   const ids=[S.base,...S.fill,...S.sauce,...S.top].filter(Boolean);if(ids.length&&ids.every(i=>PRICE[i]!=null))r.push(['Total','₹'+ids.reduce((a,i)=>a+PRICE[i],0)]);
-  $('#rtab').innerHTML=r.map(([a,b])=>`<tr><td>${esc(a)}</td><td><strong>${esc(b)}</strong></td></tr>`).join('');$('#receipt').classList.add('open');$('#scrim').classList.add('open')};
+  $('#rtab').innerHTML=r.map(([a,b])=>`<tr><td>${esc(a)}</td><td><strong>${esc(b)}</strong></td></tr>`).join('');$('#receipt').classList.add('open');$('#scrim').classList.add('open');if(window.parent!==window)window.parent.postMessage({type:'USB_QUICK_ORDER_PACK',items:qoSelectedItems()},window.location.origin)};
 const closeR=()=>{$('#receipt').classList.remove('open');$('#scrim').classList.remove('open')};
 $('#redit').onclick=closeR;$('#scrim').onclick=closeR;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeR()});
 $('#rnew').onclick=()=>{closeR();hist.length=0;S={base:null,fill:[],sauce:[],top:[]};render();cap('Fresh bowl. Drag a base in.')};
