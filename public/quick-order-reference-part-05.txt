@@ -216,10 +216,10 @@ function qoAsset(group,name){
  if(group==='base'){if(n.includes('brown'))return'brown';if(n.includes('pasta'))return'pasta';if(n.includes('lettuce')||n.includes('greens')||n.includes('spinach'))return'greens';if(n.includes('sub')||n.includes('wrap'))return'subroll';if(n.includes('rice'))return'white';if(n.includes('quinoa'))return'brown';return'white'}
  if(group==='fill'){if(n.includes('chicken')&&n.includes('chipotle'))return'chk_ch';if(n.includes('paneer')&&n.includes('chipotle'))return'pan_ch';if(n.includes('chicken')&&(n.includes('garlic')||n.includes('roast')||n.includes('cilantro')))return'chk_gc';if(n.includes('paneer')&&(n.includes('garlic')||n.includes('roast')||n.includes('cilantro')))return'pan_gc';return'soya'}
  if(group==='sauce'){if(n.includes('pesto'))return'b_pesto';if(n.includes('curd')||n.includes('yogurt')||n.includes('hung'))return'b_hung';if(n.includes('makhani'))return'b_makhani';return'b_chipotle'}
- if(n.includes('pickl'))return'pickle';if(n.includes('lettuce')||n.includes('leaf'))return'lettuce';return'roast';
+ if(n.includes('kidney')||n.includes('rajma'))return'rajma';if(n.includes('chickpea')||n.includes('kabuli')||n.includes('chana'))return'chana';if(n.includes('pickl'))return'pickle';if(n.includes('lettuce')||n.includes('leaf'))return'lettuce';return'roast';
 }
 function qoItem(group,category,name,index,used){
- const asset=qoAsset(group,name),known=new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce']);
+ const asset=qoAsset(group,name),known=new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce','rajma','chana']);
  const assetId=group==='sauce'?({b_chipotle:'chipotle',b_hung:'hung',b_pesto:'pesto',b_makhani:'makhani'})[asset]||asset:(group==='base'&&asset==='subroll'&&qoNormalize(name).includes('sub')?'sub':asset);
  let id=known.has(assetId)?assetId:'qo_'+group+'_'+index+'_'+qoNormalize(name).replace(/\s+/g,'_');if(used.has(id))id=id+'_'+index;used.add(id);
  const mode=category.selectionMode||'STANDARD';
