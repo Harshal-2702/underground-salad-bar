@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" role="img" aria-label="Fresh round flatbread wrap">
+<defs>
+  <radialGradient id="tortilla" cx="47%" cy="42%" r="67%">
+    <stop offset="0" stop-color="#f4e6c6"/>
+    <stop offset=".55" stop-color="#e8d4ad"/>
+    <stop offset=".86" stop-color="#dfc398"/>
+    <stop offset="1" stop-color="#c69d68"/>
+  </radialGradient>
+  <radialGradient id="edge" cx="50%" cy="46%" r="60%">
+    <stop offset=".82" stop-color="#9a673e" stop-opacity="0"/>
+    <stop offset="1" stop-color="#9a673e" stop-opacity=".34"/>
+  </radialGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+    <feGaussianBlur stdDeviation="15"/>
+  </filter>
+  <filter id="grain">
+    <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="12"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="table" tableValues="0 .12"/></feComponentTransfer>
+  </filter>
+  <clipPath id="bread"><path d="M74 350 C65 208 174 77 336 43 C506 7 739 45 864 160 C958 247 959 429 857 544 C746 669 502 669 311 630 C161 600 83 492 74 350Z"/></clipPath>
+</defs>
+<path d="M92 364 C80 226 189 98 349 66 C520 31 750 67 875 182 C963 263 961 438 863 550 C749 681 501 687 312 647 C161 615 100 501 92 364Z" fill="#5a3a21" opacity=".23" filter="url(#shadow)"/>
+<g clip-path="url(#bread)">
+  <rect width="1000" height="700" fill="url(#tortilla)"/>
+  <rect width="1000" height="700" fill="url(#edge)"/>
+  <g fill="#a86f3c" opacity=".42">
+    <ellipse cx="190" cy="203" rx="35" ry="19" transform="rotate(-24 190 203)"/>
+    <ellipse cx="284" cy="117" rx="24" ry="12" transform="rotate(16 284 117)"/>
+    <ellipse cx="437" cy="82" rx="31" ry="14" transform="rotate(-8 437 82)"/>
+    <ellipse cx="602" cy="113" rx="28" ry="15" transform="rotate(28 602 113)"/>
+    <ellipse cx="765" cy="182" rx="42" ry="20" transform="rotate(-32 765 182)"/>
+    <ellipse cx="866" cy="310" rx="26" ry="16" transform="rotate(18 866 310)"/>
+    <ellipse cx="813" cy="488" rx="36" ry="18" transform="rotate(-14 813 488)"/>
+    <ellipse cx="652" cy="582" rx="30" ry="13" transform="rotate(24 652 582)"/>
+    <ellipse cx="451" cy="603" rx="42" ry="18" transform="rotate(-9 451 603)"/>
+    <ellipse cx="255" cy="547" rx="32" ry="16" transform="rotate(22 255 547)"/>
+    <ellipse cx="137" cy="414" rx="28" ry="14" transform="rotate(-25 137 414)"/>
+    <ellipse cx="342" cy="295" rx="18" ry="11"/>
+    <ellipse cx="558" cy="255" rx="23" ry="13" transform="rotate(20 558 255)"/>
+    <ellipse cx="674" cy="374" rx="28" ry="15" transform="rotate(-18 674 374)"/>
+    <ellipse cx="424" cy="455" rx="25" ry="12" transform="rotate(35 424 455)"/>
+    <ellipse cx="525" cy="164" rx="12" ry="7"/>
+    <ellipse cx="220" cy="350" rx="13" ry="8"/>
+    <ellipse cx="735" cy="284" rx="12" ry="7"/>
+    <ellipse cx="330" cy="485" rx="13" ry="8"/>
+  </g>
+  <g fill="#fff4db" opacity=".38">
+    <ellipse cx="250" cy="260" rx="70" ry="28" transform="rotate(-22 250 260)"/>
+    <ellipse cx="540" cy="355" rx="95" ry="31" transform="rotate(13 540 355)"/>
+    <ellipse cx="750" cy="430" rx="57" ry="22" transform="rotate(-17 750 430)"/>
+    <ellipse cx="390" cy="545" rx="70" ry="24" transform="rotate(18 390 545)"/>
+  </g>
+  <rect width="1000" height="700" filter="url(#grain)" opacity=".35"/>
+</g>
+<path d="M74 350 C65 208 174 77 336 43 C506 7 739 45 864 160 C958 247 959 429 857 544 C746 669 502 669 311 630 C161 600 83 492 74 350Z" fill="none" stroke="#b88958" stroke-width="12" opacity=".35"/>
+<path d="M105 347 C98 227 194 112 345 80 C514 44 727 83 841 184" fill="none" stroke="#fff6df" stroke-width="9" stroke-linecap="round" opacity=".28"/>
+</svg>
