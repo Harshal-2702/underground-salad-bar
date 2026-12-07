@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Underground — Build Your Bowl</title><style>html,body{margin:0;min-height:100%;background:#d7d9da}body{font:700 14px Arial,sans-serif;color:#164e3c}#loading{display:grid;place-items:center;min-height:100vh}</style></head><body><div id="loading">Loading the Underground bowl builder…</div><script>
+(async function(){
+ const paths=[1,2,3,4,5].map(n=>'/quick-order-reference-part-'+String(n).padStart(2,'0')+'.txt');
+ const responses=await Promise.all(paths.map(path=>fetch(path,{cache:'no-store'})));
+ if(responses.some(response=>!response.ok))throw new Error('A builder source file could not be loaded.');
+ const pieces=await Promise.all(responses.map(response=>response.text()));
+ let html=pieces.join('');
+ const fixes=[
+  [
+   "if(n.includes('sub')||n.includes('wrap'))return'subroll';",
+   "if(n.includes('sub'))return'subroll';if(n.includes('wrap'))return'wrap';"
+  ],
+  [
+   "return{id,name,sub:'',cat:group,img:asset,src:IMG[asset+'.webp']||IMG['white.webp'],lab:[.48,.82],",
+   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:category.itemImages?.[name]||IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
+  ],
+  [
+   "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}",
+   "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,isRoll:group==='base'&&x.id==='sub',apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}"
+  ],
+  ["const isSub=()=>S.base==='sub';","const isSub=()=>Boolean(ALL[S.base]?.isRoll);"],
+  ["if(it.id==='sub'){render();settle($('#roll'))}","if(it.isRoll){render();settle($('#roll'))}"],
+  [
+   "const bowlKey=(b,f,t=S.top)=>{if(!b)return'none';if(!(f&&f.length&&BOWLIMG[b+'_'+f[0]]))return b;const k=b+'_'+f[0],g=topTag(t);return g&&BOWLIMG[k+'_'+g]?k+'_'+g:k};",
+   "const bowlKey=(b,f)=>{if(!b)return'none';return f&&f.length&&BOWLIMG[b+'_'+f[0]]?b+'_'+f[0]:b};"
+  ],
+  [
+   "const h=port?Math.max(window.innerHeight,document.documentElement.scrollHeight,document.body.scrollHeight):window.innerHeight;",
+   "const h=port?Math.max(window.innerHeight,document.getElementById('stage')?.scrollHeight||0):window.innerHeight;"
+  ],
+  [".port #stage{display:flex;flex-direction:column;padding-bottom:100px}",".port #stage{display:flex;flex-direction:column;padding-bottom:0}"]
+ ];
+
+ function patchCustomerSource(label,before,after){
+  const count=html.split(before).length-1;
+  if(count!==1)throw new Error('Quick Order customer patch failed ('+label+'): expected one match, found '+count);
+  html=html.replace(before,after);
+ }
+
+ // Add compact quantity controls below each selectable non-base ingredient.
+ patchCustomerSource(
+  'create scoop controls for picker items',
+  "  $('#tops .row').innerHTML=M.top.map((t,i)=>one(t,i+3)).join('');",
+  "  $('#tops .row').innerHTML=M.top.map((t,i)=>one(t,i+3)).join('');\\n  qoAddScoopControls();"
+ );
+ patchCustomerSource(
+  'define scoop control elements',
+  '/* ---------- layout ---------- */',
+  `function qoAddScoopControls(){
+  $('.pick').forEach(p=>{
+    const id=p.dataset.id,item=ALL[id];
+    if(!item||item.cat==='base'||p.parentElement?.classList.contains('pick-option'))return;
+    const wrap=document.createElement('div');
+    wrap.className='pick-option';
+    p.parentNode.insertBefore(wrap,p);
+    wrap.appendChild(p);
+    const controls=document.createElement('div');
+    controls.className='scoop-controls';
+    controls.dataset.scoopControls=id;
+    const minus=document.createElement('button');
+    minus.type='button';minus.dataset.scoopAction='-1';minus.dataset.id=id;
+    minus.setAttribute('aria-label','Remove one scoop of '+item.name);minus.textContent='−';
+    const value=document.createElement('span');
+    value.className='scoop-value';value.textContent='1';
+    const plus=document.createElement('button');
+    plus.type='button';plus.dataset.scoopAction='1';plus.dataset.id=id;
+    plus.setAttribute('aria-label','Add one scoop of '+item.name);plus.textContent='+';
+    controls.append(minus,value,plus);wrap.appendChild(controls);
+  });
+}
+
+ /* ---------- layout ---------- */`
+ );
+
+ // Keep the ingredient ticket synchronized with every quantity change.
+ patchCustomerSource(
+  'show scoop quantities on the ticket',
+  "  const rows=[];if(S.base)rows.push(ALL[S.base].name);S.fill.forEach(i=>rows.push(nm(ALL[i])));S.sauce.forEach(i=>rows.push(ALL[i].name+' dressing'));S.top.forEach(i=>rows.push(i==='lettuce'?'Lettuce (side)':ALL[i].name));",
+  "  const rows=[];const ticketLine=(id,label)=>{const qty=Number(S.scoops?.[id]||1);return label+' × '+(Number.isInteger(qty)?String(qty):qty.toFixed(1))};if(S.base)rows.push(ALL[S.base].name);S.fill.forEach(i=>rows.push(ticketLine(i,nm(ALL[i]))));S.sauce.forEach(i=>rows.push(ticketLine(i,ALL[i].name+' dressing')));S.top.forEach(i=>rows.push(ticketLine(i,i==='lettuce'?'Lettuce (side)':ALL[i].name)));"
+ );
+ patchCustomerSource(
+  'refresh scoop counter values on render',
+  "  $('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});",
+  "  $('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});\\n  $('.scoop-controls').forEach(el=>{const qty=Number(S.scoops?.[el.dataset.scoopControls]||0);el.classList.toggle('visible',qty>0);const value=el.querySelector('.scoop-value');if(value)value.textContent=Number.isInteger(qty)?String(qty):qty.toFixed(1)});"
+ );
+ patchCustomerSource(
+  'show selected ingredient and scoop count in builder footer',
+  "  $('#count').textContent=rows.length+(rows.length===1?' pick':' picks');$('#pack').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;",
+  "  const scoopsTotal=[...S.fill,...S.sauce,...S.top].reduce((sum,id)=>sum+Number(S.scoops?.[id]||1),0);$('#count').textContent=rows.length+' ingredients · '+scoopsTotal+' scoops';$('#pack').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;"
+ );
+
+ // Add/remove a scoop without deselecting the item until the count reaches zero.
+ patchCustomerSource(
+  'add scoop adjustment function',
+  '/* ---------- actions ---------- */',
+  `function adjustScoop(id,delta){
+ const item=ALL[id];if(!item||item.cat==='base')return;
+ S.scoops=S.scoops||{};
+ const current=Number(S.scoops[id]||1);
+ const step=item.apiSelectionMode==='HALF_SCOOP_PAIR'?0.5:1;
+ const next=Math.max(0,Math.min(20,current+delta*step));
+ if(next===current)return;
+ hist.push(JSON.stringify(S));
+ if(next===0){
+  S[item.cat]=S[item.cat].filter(value=>value!==id);
+  delete S.scoops[id];
+  if(item.cat==='fill')qoUpdatePairScoops(item.apiCategoryId);
+ }else S.scoops[id]=next;
+ render();
+ cap(next===0?nm(item)+' removed.':nm(item)+' · '+(Number.isInteger(next)?String(next):next.toFixed(1))+' scoops.');
+}
+
+ /* ---------- actions ---------- */`
+ );
+ patchCustomerSource(
+  'repeated ingredient click adds another scoop',
+  " if(c!=='base'&&S[c].includes(it.id)){hist.push(snap);S[c]=S[c].filter(i=>i!==it.id);delete S.scoops[it.id];if(c==='fill')qoUpdatePairScoops(it.apiCategoryId);render();cap(nm(it)+' removed.');return}",
+  " if(c!=='base'&&S[c].includes(it.id)){adjustScoop(it.id,1);return}"
+ );
+ patchCustomerSource(
+  'route minus and plus clicks to scoop handler',
+  "document.addEventListener('click',e=>{const p=e.target.closest('.pick');if(p&&!suppress&&$('.live'))act(p)});",
+  "document.addEventListener('click',e=>{const control=e.target.closest('[data-scoop-action]');if(control){e.preventDefault();e.stopPropagation();adjustScoop(control.dataset.id,Number(control.dataset.scoopAction));return}const p=e.target.closest('.pick');if(p&&!suppress&&$('.live'))act(p)});"
+ );
+
+ // Preserve each selected vegetable's scoop value in the grouped veggie line.
+ patchCustomerSource(
+  'track vegetable mix quantity',
+  "S.top.forEach(id=>{const item=ALL[id];if(!item?.apiCategoryId)return;if(item.apiSelectionMode==='VEGETABLE_MIX'){if(!mixes.has(item.apiCategoryId))mixes.set(item.apiCategoryId,[]);mixes.get(item.apiCategoryId).push(item.apiName)}else add(id)});",
+  "S.top.forEach(id=>{const item=ALL[id];if(!item?.apiCategoryId)return;if(item.apiSelectionMode==='VEGETABLE_MIX'){if(!mixes.has(item.apiCategoryId))mixes.set(item.apiCategoryId,{names:[],scoops:[]});const mix=mixes.get(item.apiCategoryId);mix.names.push(item.apiName);mix.scoops.push(Number(S.scoops?.[id]||1))}else add(id)});"
+ );
+ patchCustomerSource(
+  'send vegetable mix scoop quantity to checkout',
+  "for(const [category,veggieSelection] of mixes.entries())result.push({name:'Veggie Scoop',category,scoops:1,veggieSelection});",
+  "for(const [category,mix] of mixes.entries())result.push({name:'Veggie Scoop',category,scoops:Math.max(1,...mix.scoops),veggieSelection:mix.names});"
+ );
+ patchCustomerSource(
+  'restore vegetable mix quantity on edit',
+  'next.scoops[m.id]=1',
+  'next.scoops[m.id]=Number(entry.scoops||1)'
+ );
+
+ // Pack it now adds the bowl to the parent Quick Order page directly.
+ const packStart=html.indexOf("$('#pack').onclick=()=>{");
+ const packEnd=html.indexOf('\nconst closeR=',packStart);
+ if(packStart<0||packEnd<=packStart)throw new Error('Could not isolate the original Pack it receipt action.');
+ const directPack=`$('#pack').onclick=()=>{
+ if(!(S.base&&S.fill.length))return;
+ const items=qoSelectedItems();
+ if(!items.length){toast('Select ingredients from the current live menu first.');return}
+ if(window.parent!==window)window.parent.postMessage({type:'USB_QUICK_ORDER_PACK',items},window.location.origin);
+ hist.length=0;
+ S={base:null,fill:[],sauce:[],top:[],scoops:{}};
+ render();cap('Bowl added! Build another or continue to checkout.');toast('Bowl added to your order.');
+};`;
+ html=html.slice(0,packStart)+directPack+html.slice(packEnd);
+
+ // Customer-only style overrides: hide the Dine in/Takeaway receipt and
+ // give scoop controls and the embedded builder action bar a clear hierarchy.
+ const customerStyles=`
+ #receipt,#scrim{display:none!important}
+ .pick-option{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;width:100%;max-width:100%;min-width:0}
+ .pick-option>.pick{width:100%;margin:0}
+ .scoop-controls{display:none;align-items:center;justify-content:center;gap:7px;min-height:28px;padding:2px 8px;border:1px solid #c6d6c9;border-radius:999px;background:var(--cr);box-shadow:0 2px 6px #0002;z-index:3}
+ .scoop-controls.visible{display:inline-flex}
+ .scoop-controls button{display:grid;place-items:center;width:22px;height:22px;min-height:22px;padding:0;border:0;border-radius:50%;background:var(--g);color:var(--cr);font-size:15px;font-weight:900;line-height:1}
+ .scoop-controls .scoop-value{min-width:14px;text-align:center;color:var(--ink);font-size:11px;font-weight:900;font-variant-numeric:tabular-nums}
+ #bar{position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:14px!important;transform:translateX(-50%);width:min(980px,calc(100% - 44px))!important;min-height:66px;display:flex!important;align-items:center;gap:8px;padding:9px 10px 9px 16px!important;border:1px solid #ffffff25!important;border-radius:20px!important;background:#164e3c!important;color:#fff!important;box-shadow:0 16px 34px #0006,0 4px 0 #0c3427!important}
+ #bar .step{color:#d5e0d6}
+ #bar .step.done{color:#fff}
+ #bar .step.now{background:#ffffff1b;color:#fff}
+ #bar .step i{border-color:#b6c7b8}
+ #bar .step.done i{background:#e9d9b9;border-color:#e9d9b9}
+ #bar .step.done i::after{border-color:#164e3c}
+ #bar #count{display:flex;align-items:center;justify-content:center;margin-left:auto;padding:8px 12px;border-radius:999px;background:#f8f0df;color:#164e3c;font-size:11px;font-weight:900;white-space:nowrap}
+ #bar #pack{background:#ef6250!important;color:#fff!important;border:0;border-radius:13px;padding:0 24px;min-height:49px;font-size:14px;font-weight:900;box-shadow:0 4px 0 #b44739,0 7px 14px #0003;transition:transform .16s,filter .16s}
+ #bar #pack:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}
+ #bar #pack:disabled{opacity:.45;box-shadow:none}
+ #bar #undo{min-height:44px;padding:0 14px;border:1px solid #ffffff50;border-radius:12px;background:#ffffff0d;color:#fff5df;font-weight:800}
+ .port #stage #bar{position:fixed!important;left:10px!important;right:10px!important;top:auto!important;bottom:10px!important;width:auto!important;transform:none!important;gap:4px;padding:7px 8px!important;border-radius:18px!important}
+ .port #stage #bar .step{padding:5px 2px;gap:4px}
+ .port #stage #bar .step i{width:18px;height:18px}
+ .port #stage #bar #count{font-size:9px;padding:5px 7px}
+ .port #stage #bar #pack{min-height:41px;padding:0 12px;font-size:11px}
+ .port #stage #bar #undo{min-height:40px;padding:0 9px;font-size:10px}
+ @media(max-width:520px){.port #stage #bar .step{display:none}.port #stage #bar #count{margin-left:0}.port #stage #bar #pack{flex:1}}
+ `;
+ if(!html.includes('</head>'))throw new Error('Builder HTML head was not found for customer styles.');
+ html=html.replace('</head>','<style id="qo-customer-only-overrides">'+customerStyles+'</style></head>');
+
+ for(const [before,after] of fixes){
+  if(!html.includes(before))throw new Error('Expected original bowl-builder rule was not found: '+before.slice(0,60));
+  html=html.replace(before,after);
+ }
+ html=html.replace('</body>','<script src="/quick-order-customer-interaction-queue.js"><\/script></body>');
+ const parsed=new DOMParser().parseFromString(html,'text/html');
+ document.title=parsed.title;
+ document.documentElement.lang=parsed.documentElement.lang||'en';
+ document.head.replaceChildren(...Array.from(parsed.head.childNodes).map(node=>node.cloneNode(true)));
+ document.body.replaceChildren();
+ for(const node of Array.from(parsed.body.childNodes)){
+  if(node.nodeName!=='SCRIPT'){
+   document.body.appendChild(node.cloneNode(true));
+   continue;
+  }
+  const script=document.createElement('script');
+  for(const attribute of Array.from(node.attributes))script.setAttribute(attribute.name,attribute.value);
+  if(script.src){
+   await new Promise((resolve,reject)=>{
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('A bowl-builder script could not be loaded.'));
+    document.body.appendChild(script);
+   });
+  }else{
+   script.textContent=node.textContent||'';
+   document.body.appendChild(script);
+  }
+ }
+})().catch(error=>{document.getElementById('loading').textContent='The bowl builder could not load. Please refresh and try again.';console.error(error)});
+</script></body></html>
