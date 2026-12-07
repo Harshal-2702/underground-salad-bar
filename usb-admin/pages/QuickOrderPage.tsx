@@ -22,7 +22,6 @@ type BuilderItem = { name: string; category: string; scoops: number; veggieSelec
 type PlacedOrder = { kotNumber?: string; invoiceNumber?: string; total: number };
 
 type Props = {
-  accessToken: string;
   signedInEmail: string;
   onBackToOrders: () => void;
   onOpenMenu: () => void;
@@ -64,7 +63,6 @@ function cleanBuilderItems(value: unknown, categories: MenuCategory[]): BuilderI
 }
 
 export default function QuickOrderPage({
-  accessToken: _accessToken,
   signedInEmail,
   onBackToOrders,
   onOpenMenu,
@@ -96,7 +94,7 @@ export default function QuickOrderPage({
   }, []);
 
   const sendLiveMenu = useCallback((nextCategories: MenuCategory[]) => {
-    if (!builderReadyRef.current || !frameRef.current?.contentWindow || !nextCategories.length) return;
+    if (!builderReadyRef.current || !frameRef.current?.contentWindow || !nextCategories.length || menuSentRef.current) return;
     frameRef.current.contentWindow.postMessage(
       { type: "USB_QUICK_ORDER_MENU", categories: nextCategories },
       window.location.origin,
