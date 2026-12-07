@@ -21,7 +21,7 @@
   ],
   [
    "return{id,name,sub:'',cat:group,img:asset,src:IMG[asset+'.webp']||IMG['white.webp'],lab:[.48,.82],",
-   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])sub(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
+   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])sub(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:category.itemImages?.[name]||IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
   ],
   [
    "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}",
@@ -33,7 +33,9 @@
    "const h=port?Math.max(window.innerHeight,document.documentElement.scrollHeight,document.body.scrollHeight):window.innerHeight;",
    "const h=port?Math.max(window.innerHeight,document.getElementById('stage')?.scrollHeight||0):window.innerHeight;"
   ],
-  [".port #stage{display:flex;flex-direction:column;padding-bottom:100px}",".port #stage{display:flex;flex-direction:column;padding-bottom:0}"]
+  [".port #stage{display:flex;flex-direction:column;padding-bottom:100px}",".port #stage{display:flex;flex-direction:column;padding-bottom:0}"],
+  ["const BOWLIMG={","window.BOWLIMG={"],
+  ["const BOWLGEO={","window.BOWLGEO={"]
  ];
 
  function patchCustomerSource(label,before,after){
