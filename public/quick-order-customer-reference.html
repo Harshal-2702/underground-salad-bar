@@ -8,12 +8,20 @@
  let html=pieces.join('');
  const fixes=[
   [
+   "if(n.includes('pickl'))return'pickle';if(n.includes('lettuce')||n.includes('leaf'))return'lettuce';return'roast';",
+   "if(n.includes('pickl'))return'pickle';if(n.includes('lettuce')||n.includes('leaf'))return'lettuce';if(n.includes('kidney')||n.includes('rajma'))return'rajma';if(n.includes('chickpea')||n.includes('chana'))return'chana';return'roast';"
+  ],
+  [
+   "const asset=qoAsset(group,name),known=new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce']);",
+   "const asset=qoAsset(group,name),known=new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce','rajma','chana']);"
+  ],
+  [
    "if(n.includes('sub')||n.includes('wrap'))return'subroll';",
    "if(n.includes('sub'))return'subroll';if(n.includes('wrap'))return'wrap';"
   ],
   [
    "return{id,name,sub:'',cat:group,img:asset,src:IMG[asset+'.webp']||IMG['white.webp'],lab:[.48,.82],",
-   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:category.itemImages?.[name]||IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
+   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
   ],
   [
    "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}",
@@ -21,10 +29,6 @@
   ],
   ["const isSub=()=>S.base==='sub';","const isSub=()=>Boolean(ALL[S.base]?.isRoll);"],
   ["if(it.id==='sub'){render();settle($('#roll'))}","if(it.isRoll){render();settle($('#roll'))}"],
-  [
-   "const bowlKey=(b,f,t=S.top)=>{if(!b)return'none';if(!(f&&f.length&&BOWLIMG[b+'_'+f[0]]))return b;const k=b+'_'+f[0],g=topTag(t);return g&&BOWLIMG[k+'_'+g]?k+'_'+g:k};",
-   "const bowlKey=(b,f)=>{if(!b)return'none';return f&&f.length&&BOWLIMG[b+'_'+f[0]]?b+'_'+f[0]:b};"
-  ],
   [
    "const h=port?Math.max(window.innerHeight,document.documentElement.scrollHeight,document.body.scrollHeight):window.innerHeight;",
    "const h=port?Math.max(window.innerHeight,document.getElementById('stage')?.scrollHeight||0):window.innerHeight;"
@@ -37,6 +41,12 @@
   if(count!==1)throw new Error('Quick Order customer patch failed ('+label+'): expected one match, found '+count);
   html=html.replace(before,()=>after);
  }
+
+ patchCustomerSource(
+  'add Place Order button beside Pack It',
+  '    <button id="undo" disabled>↶ Undo</button>',
+  '    <button id="place-order" disabled>Place order ↗</button>\n    <button id="undo" disabled>↶ Undo</button>'
+ );
 
  // Add compact quantity controls below each selectable non-base ingredient.
  patchCustomerSource(
@@ -87,7 +97,7 @@
  patchCustomerSource(
   'show selected ingredient and scoop count in builder footer',
   "  $('#count').textContent=rows.length+(rows.length===1?' pick':' picks');$('#pack').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;",
-  "  const scoopsTotal=[...(S.base?[S.base]:[]),...S.fill,...S.sauce,...S.top].reduce((sum,id)=>sum+Number(S.scoops?.[id]||1),0);$('#count').textContent=rows.length+' ingredients · '+scoopsTotal+' scoops';$('#pack').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;"
+  "  const scoopsTotal=[...(S.base?[S.base]:[]),...S.fill,...S.sauce,...S.top].reduce((sum,id)=>sum+Number(S.scoops?.[id]||1),0);$('#count').textContent=rows.length+' ingredients · '+scoopsTotal+' scoops';$('#pack').disabled=!(S.base&&S.fill.length);$('#place-order').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;"
  );
 
  // Add/remove a scoop without deselecting the item until the count reaches zero.
@@ -160,6 +170,20 @@
  render();cap('Bowl added! Build another or continue to checkout.');toast('Bowl added to your order.');
 };`;
  html=html.slice(0,packStart)+directPack+html.slice(packEnd);
+ patchCustomerSource(
+  'add Place Order click action',
+  '/* order slip */',
+  `$('#place-order').onclick=()=>{
+ if(!(S.base&&S.fill.length))return;
+ const items=qoSelectedItems();
+ if(!items.length){toast('Select ingredients from the current live menu first.');return}
+ if(window.parent!==window)window.parent.postMessage({type:'USB_QUICK_ORDER_PLACE_ORDER',items},window.location.origin);
+ hist.length=0;
+ S={base:null,fill:[],sauce:[],top:[],scoops:{}};
+ render();cap('Bowl added. Opening checkout...');toast('Bowl added. Opening checkout.');
+};
+ /* order slip */`
+ );
 
  // Customer-only style overrides: hide the Dine in/Takeaway receipt and
  // give scoop controls and the embedded builder action bar a clear hierarchy.
@@ -171,25 +195,11 @@
  .scoop-controls.visible{display:inline-flex}
  .scoop-controls button{display:grid;place-items:center;width:22px;height:22px;min-height:22px;padding:0;border:0;border-radius:50%;background:var(--g);color:var(--cr);font-size:15px;font-weight:900;line-height:1}
  .scoop-controls .scoop-value{min-width:14px;text-align:center;color:var(--ink);font-size:11px;font-weight:900;font-variant-numeric:tabular-nums}
- #bar{position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:14px!important;transform:translateX(-50%);width:min(980px,calc(100% - 44px))!important;min-height:66px;display:flex!important;align-items:center;gap:8px;padding:9px 10px 9px 16px!important;border:1px solid #ffffff25!important;border-radius:20px!important;background:#164e3c!important;color:#fff!important;box-shadow:0 16px 34px #0006,0 4px 0 #0c3427!important}
- #bar .step{color:#d5e0d6}
- #bar .step.done{color:#fff}
- #bar .step.now{background:#ffffff1b;color:#fff}
- #bar .step i{border-color:#b6c7b8}
- #bar .step.done i{background:#e9d9b9;border-color:#e9d9b9}
- #bar .step.done i::after{border-color:#164e3c}
- #bar #count{display:flex;align-items:center;justify-content:center;margin-left:auto;padding:8px 12px;border-radius:999px;background:#f8f0df;color:#164e3c;font-size:11px;font-weight:900;white-space:nowrap}
- #bar #pack{background:#ef6250!important;color:#fff!important;border:0;border-radius:13px;padding:0 24px;min-height:49px;font-size:14px;font-weight:900;box-shadow:0 4px 0 #b44739,0 7px 14px #0003;transition:transform .16s,filter .16s}
- #bar #pack:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}
- #bar #pack:disabled{opacity:.45;box-shadow:none}
- #bar #undo{min-height:44px;padding:0 14px;border:1px solid #ffffff50;border-radius:12px;background:#ffffff0d;color:#fff5df;font-weight:800}
- .port #stage #bar{position:fixed!important;left:10px!important;right:10px!important;top:auto!important;bottom:10px!important;width:auto!important;transform:none!important;gap:4px;padding:7px 8px!important;border-radius:18px!important}
- .port #stage #bar .step{padding:5px 2px;gap:4px}
- .port #stage #bar .step i{width:18px;height:18px}
- .port #stage #bar #count{font-size:9px;padding:5px 7px}
- .port #stage #bar #pack{min-height:41px;padding:0 12px;font-size:11px}
- .port #stage #bar #undo{min-height:40px;padding:0 9px;font-size:10px}
- @media(max-width:520px){.port #stage #bar .step{display:none}.port #stage #bar #count{margin-left:0}.port #stage #bar #pack{flex:1}}
+
+ #bar #place-order{background:var(--c);color:var(--cr);border-radius:99px;padding:0 14px;min-height:44px;white-space:nowrap;box-shadow:0 3px 0 var(--cd)}
+ #bar #place-order:disabled{opacity:.45;cursor:not-allowed}
+ #bar #place-order:hover:not(:disabled){filter:brightness(1.05)}
+
  `;
  if(!html.includes('</head>'))throw new Error('Builder HTML head was not found for customer styles.');
  html=html.replace('</head>','<style id="qo-customer-only-overrides">'+customerStyles+'</style></head>');
