@@ -48,7 +48,7 @@
   'define scoop control elements',
   '/* ---------- layout ---------- */',
   `function qoAddScoopControls(){
-  $('.pick').forEach(p=>{
+  $$('.pick').forEach(p=>{
     const id=p.dataset.id,item=ALL[id];
     if(!item||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM'||p.parentElement?.classList.contains('pick-option'))return;
     const wrap=document.createElement('div');
@@ -81,8 +81,8 @@
  );
  patchCustomerSource(
   'refresh scoop counter values on render',
-  "  $('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});",
-  "  $('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});\n  $('.scoop-controls').forEach(el=>{const qty=Number(S.scoops?.[el.dataset.scoopControls]||0);el.classList.toggle('visible',qty>0);const value=el.querySelector('.scoop-value');if(value)value.textContent=Number.isInteger(qty)?String(qty):qty.toFixed(1)});"
+  "  $$('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});",
+  "  $$('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});\n  $$('.scoop-controls').forEach(el=>{const qty=Number(S.scoops?.[el.dataset.scoopControls]||0);el.classList.toggle('visible',qty>0);const value=el.querySelector('.scoop-value');if(value)value.textContent=Number.isInteger(qty)?String(qty):qty.toFixed(1)});"
  );
  patchCustomerSource(
   'show selected ingredient and scoop count in builder footer',
