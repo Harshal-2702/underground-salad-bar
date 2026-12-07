@@ -519,6 +519,7 @@ type OrdersPageProps = {
   onOpenPurchases: () => void;
   onOpenReports: () => void;
   onOpenNC: () => void;
+  onOpenQuickOrder: () => void;
 };
 
 export default function OrdersPage({
@@ -531,6 +532,7 @@ export default function OrdersPage({
   onOpenPurchases,
   onOpenReports,
   onOpenNC,
+  onOpenQuickOrder,
 }: OrdersPageProps) {
   const [view, setView] = useState<View>("orders");
   const [ordersData, setOrdersData] = useState<OrdersResponse | null>(null);
@@ -1203,6 +1205,7 @@ export default function OrdersPage({
           </div>
           <div className="kot-header-actions">
           <button className="kot-button kot-button-secondary" onClick={onOpenMenu}>Menu Manager</button>
+          <button className="kot-button kot-button-primary" onClick={onOpenQuickOrder}>Quick Order</button>
             <button className="kot-button kot-button-secondary" onClick={() => setView("orders")}>Back to orders</button>
             <button className="kot-button kot-button-quiet" onClick={() => void onSignOut()}>Sign out</button>
           </div>
