@@ -41,8 +41,8 @@
  // Add compact quantity controls below each selectable non-base ingredient.
  patchCustomerSource(
   'create scoop controls for picker items',
-  "  $('#tops .row').innerHTML=M.top.map((t,i)=>one(t,i+3)).join('');",
-  "  $('#tops .row').innerHTML=M.top.map((t,i)=>one(t,i+3)).join('');\n  qoAddScoopControls();"
+  "$('#tops .row').innerHTML=M.top.map((t,i)=>one(t,i+3)).join('');",
+  "$('#tops .row').innerHTML=M.top.map((t,i)=>one(t,i+3)).join('');\n  qoAddScoopControls();"
  );
  patchCustomerSource(
   'define scoop control elements',
