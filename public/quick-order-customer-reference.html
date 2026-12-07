@@ -42,7 +42,7 @@
  patchCustomerSource(
   'create scoop controls for picker items',
   "  $('#tops .row').innerHTML=M.top.map((t,i)=>one(t,i+3)).join('');",
-  "  $('#tops .row').innerHTML=M.top.map((t,i)=>one(t,i+3)).join('');\\n  qoAddScoopControls();"
+  "  $('#tops .row').innerHTML=M.top.map((t,i)=>one(t,i+3)).join('');\n  qoAddScoopControls();"
  );
  patchCustomerSource(
   'define scoop control elements',
@@ -50,7 +50,7 @@
   `function qoAddScoopControls(){
   $('.pick').forEach(p=>{
     const id=p.dataset.id,item=ALL[id];
-    if(!item||item.cat==='base'||p.parentElement?.classList.contains('pick-option'))return;
+    if(!item||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM'||p.parentElement?.classList.contains('pick-option'))return;
     const wrap=document.createElement('div');
     wrap.className='pick-option';
     p.parentNode.insertBefore(wrap,p);
@@ -77,17 +77,17 @@
  patchCustomerSource(
   'show scoop quantities on the ticket',
   "  const rows=[];if(S.base)rows.push(ALL[S.base].name);S.fill.forEach(i=>rows.push(nm(ALL[i])));S.sauce.forEach(i=>rows.push(ALL[i].name+' dressing'));S.top.forEach(i=>rows.push(i==='lettuce'?'Lettuce (side)':ALL[i].name));",
-  "  const rows=[];const ticketLine=(id,label)=>{const qty=Number(S.scoops?.[id]||1);return label+' × '+(Number.isInteger(qty)?String(qty):qty.toFixed(1))};if(S.base)rows.push(ALL[S.base].name);S.fill.forEach(i=>rows.push(ticketLine(i,nm(ALL[i]))));S.sauce.forEach(i=>rows.push(ticketLine(i,ALL[i].name+' dressing')));S.top.forEach(i=>rows.push(ticketLine(i,i==='lettuce'?'Lettuce (side)':ALL[i].name)));"
+  "  const rows=[];const ticketLine=(id,label)=>{const qty=Number(S.scoops?.[id]||1);return label+' × '+(Number.isInteger(qty)?String(qty):qty.toFixed(1))};if(S.base)rows.push(ticketLine(S.base,ALL[S.base].name));S.fill.forEach(i=>rows.push(ticketLine(i,nm(ALL[i]))));S.sauce.forEach(i=>rows.push(ticketLine(i,ALL[i].name+' dressing')));S.top.forEach(i=>rows.push(ticketLine(i,i==='lettuce'?'Lettuce (side)':ALL[i].name)));"
  );
  patchCustomerSource(
   'refresh scoop counter values on render',
   "  $('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});",
-  "  $('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});\\n  $('.scoop-controls').forEach(el=>{const qty=Number(S.scoops?.[el.dataset.scoopControls]||0);el.classList.toggle('visible',qty>0);const value=el.querySelector('.scoop-value');if(value)value.textContent=Number.isInteger(qty)?String(qty):qty.toFixed(1)});"
+  "  $('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});\n  $('.scoop-controls').forEach(el=>{const qty=Number(S.scoops?.[el.dataset.scoopControls]||0);el.classList.toggle('visible',qty>0);const value=el.querySelector('.scoop-value');if(value)value.textContent=Number.isInteger(qty)?String(qty):qty.toFixed(1)});"
  );
  patchCustomerSource(
   'show selected ingredient and scoop count in builder footer',
   "  $('#count').textContent=rows.length+(rows.length===1?' pick':' picks');$('#pack').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;",
-  "  const scoopsTotal=[...S.fill,...S.sauce,...S.top].reduce((sum,id)=>sum+Number(S.scoops?.[id]||1),0);$('#count').textContent=rows.length+' ingredients · '+scoopsTotal+' scoops';$('#pack').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;"
+  "  const scoopsTotal=[...(S.base?[S.base]:[]),...S.fill,...S.sauce,...S.top].reduce((sum,id)=>sum+Number(S.scoops?.[id]||1),0);$('#count').textContent=rows.length+' ingredients · '+scoopsTotal+' scoops';$('#pack').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;"
  );
 
  // Add/remove a scoop without deselecting the item until the count reaches zero.
@@ -95,15 +95,15 @@
   'add scoop adjustment function',
   '/* ---------- actions ---------- */',
   `function adjustScoop(id,delta){
- const item=ALL[id];if(!item||item.cat==='base')return;
+ const item=ALL[id];if(!item||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM')return;
  S.scoops=S.scoops||{};
  const current=Number(S.scoops[id]||1);
- const step=item.apiSelectionMode==='HALF_SCOOP_PAIR'?0.5:1;
- const next=Math.max(0,Math.min(20,current+delta*step));
+ const next=Math.max(0,Math.min(20,current+delta));
  if(next===current)return;
  hist.push(JSON.stringify(S));
  if(next===0){
-  S[item.cat]=S[item.cat].filter(value=>value!==id);
+  if(item.cat==='base'){if(S.base===id)S.base=null;}
+  else S[item.cat]=S[item.cat].filter(value=>value!==id);
   delete S.scoops[id];
   if(item.cat==='fill')qoUpdatePairScoops(item.apiCategoryId);
  }else S.scoops[id]=next;
@@ -114,9 +114,14 @@
  /* ---------- actions ---------- */`
  );
  patchCustomerSource(
+  'repeated base click adds another scoop',
+  " if(c==='base'&&S.base===it.id){hist.push(snap);S.base=null;render();cap(it.name+' removed.');return}",
+  " if(c==='base'&&S.base===it.id){adjustScoop(it.id,1);return}"
+ );
+ patchCustomerSource(
   'repeated ingredient click adds another scoop',
   " if(c!=='base'&&S[c].includes(it.id)){hist.push(snap);S[c]=S[c].filter(i=>i!==it.id);delete S.scoops[it.id];if(c==='fill')qoUpdatePairScoops(it.apiCategoryId);render();cap(nm(it)+' removed.');return}",
-  " if(c!=='base'&&S[c].includes(it.id)){adjustScoop(it.id,1);return}"
+  " if(c!=='base'&&S[c].includes(it.id)){if(it.apiSelectionMode!=='HALF_SCOOP_PAIR'&&it.apiSelectionMode!=='FIXED_ITEM'){adjustScoop(it.id,1);return}hist.push(snap);S[c]=S[c].filter(i=>i!==it.id);delete S.scoops[it.id];if(c==='fill')qoUpdatePairScoops(it.apiCategoryId);render();cap(nm(it)+' removed.');return}"
  );
  patchCustomerSource(
   'route minus and plus clicks to scoop handler',
