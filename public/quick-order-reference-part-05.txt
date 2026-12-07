@@ -237,7 +237,11 @@ function qoRebuildMenu(categories){
  const sauce=categories.find(c=>/dressing|sauce/.test(key(c)));
  const veg=categories.find(c=>c.selectionMode==='VEGETABLE_MIX'||/vegetable|veggie|topping/.test(key(c)));
  const used=new Set(),make=(c,g)=>c?(c.items||[]).map((n,i)=>qoItem(g,c,String(n),i,used)):[];
- const groups={base:make(base,'base'),fill:[...make(protein,'fill'),...(beans&&beans!==protein?make(beans,'fill'):[])],sauce:make(sauce,'sauce'),top:make(veg,'top')};
+ const vegetableItems=make(veg,'top');
+ const beanItems=beans&&beans!==veg?make(beans,'top'):[];
+ const greens=vegetableItems.filter(item=>/lettuce|leaf/.test(qoNormalize(item.name)));
+ const otherVegetables=vegetableItems.filter(item=>!/lettuce|leaf/.test(qoNormalize(item.name)));
+ const groups={base:make(base,'base'),fill:make(protein,'fill'),sauce:make(sauce,'sauce'),top:[...otherVegetables,...beanItems,...greens]};
  for(const g of ['base','fill','sauce','top'])M[g].splice(0,M[g].length,...(groups[g].length?groups[g]:qoUseStatic(g)));
  Object.keys(ALL).forEach(id=>delete ALL[id]);
  for(const g of ['base','fill','sauce','top'])for(const item of M[g]){item.cat=g;item.src=item.src||IMG[(item.img||item.id)+'.webp']||IMG['white.webp'];ALL[item.id]=item}
