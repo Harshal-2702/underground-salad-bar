@@ -3,6 +3,7 @@
   const queue = [];
   let active = false;
   let packPending = false;
+  let placeOrderPending = false;
   let menuReady = false;
 
   const closeBuilderReceipt = () => {
@@ -15,13 +16,18 @@
     const event = new MouseEvent("click", { bubbles: true, cancelable: true, view: window });
     Object.defineProperty(event, "__usbQueuedReplay", { value: true });
     element.dispatchEvent(event);
-    if (element.id === "pack") window.setTimeout(closeBuilderReceipt, 0);
+    if (element.id === "pack" || element.id === "place-order") window.setTimeout(closeBuilderReceipt, 0);
   };
 
   const finishCurrent = () => {
     active = false;
     if (queue.length) {
       runNext();
+      return;
+    }
+    if (placeOrderPending) {
+      placeOrderPending = false;
+      replay(document.querySelector("#place-order"));
       return;
     }
     if (packPending) {
@@ -56,14 +62,23 @@
       runNext();
       return;
     }
+    const placeOrder = target?.closest("#place-order");
+    if (placeOrder && (active || queue.length)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      packPending = false;
+      placeOrderPending = true;
+      return;
+    }
     const pack = target?.closest("#pack");
     if (pack && (active || queue.length)) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      placeOrderPending = false;
       packPending = true;
       return;
     }
-    if (pack) window.setTimeout(closeBuilderReceipt, 0);
+    if (pack || placeOrder) window.setTimeout(closeBuilderReceipt, 0);
   }, true);
 
   window.addEventListener("message", (event) => {
@@ -75,6 +90,7 @@
     if (type === "USB_QUICK_ORDER_RESET" || type === "USB_QUICK_ORDER_LOAD") {
       queue.length = 0;
       packPending = false;
+      placeOrderPending = false;
       closeBuilderReceipt();
     }
   });
@@ -89,18 +105,7 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    #nav { height:54px !important; background:transparent !important; color:var(--g) !important; justify-content:flex-end !important; padding:8px 28px 0 !important; gap:0 !important; box-shadow:none !important; }
-    #nav::after { display:none !important; }
-    #nav .links, #nav > img { display:none !important; }
-    #how { color:var(--g) !important; min-height:42px !important; padding:0 10px !important; font-size:15px !important; font-weight:900 !important; }
-    #how b { display:inline !important; font-weight:900 !important; }
-    #how i { border-color:var(--g) !important; color:var(--g) !important; }
-    #howpop { top:60px !important; right:18px !important; }
-    @media (max-width:700px) {
-      #nav { height:48px !important; padding:5px 12px 0 !important; }
-      #how { font-size:14px !important; }
-      #how b { display:inline !important; }
-    }
+    #nav { justify-content:flex-end !important; }
   `;
   document.head.appendChild(style);
 
