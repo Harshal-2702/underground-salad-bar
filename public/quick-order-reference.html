@@ -20,11 +20,15 @@
 
 </style></head><body><div id="loading">Loading the Underground bowl builder…</div><script>
 (async function(){
+ const quickOrderOverrideCss=Array.from(document.head.querySelectorAll('style')).map(style=>style.textContent||'').join('\n');
  const paths=[1,2,3,4,5].map(n=>'/quick-order-reference-part-'+String(n).padStart(2,'0')+'.txt');
  const responses=await Promise.all(paths.map(path=>fetch(path,{cache:'no-store'})));
  if(responses.some(response=>!response.ok))throw new Error('A builder source file could not be loaded.');
  const pieces=await Promise.all(responses.map(response=>response.text()));
  let html=pieces.join('');
+ const menuFallbackPatch="const groups={base:make(base,'base'),fill:make(protein,'fill'),sauce:make(sauce,'sauce'),top:[...otherVegetables,...beanItems,...greens]};";
+ const menuFallbackReplacement="const groups={base:make(base,'base'),fill:make(protein,'fill'),sauce:make(sauce,'sauce'),top:[...otherVegetables,...beanItems,...greens]};\n const staticSub=REF_FALLBACK.base.find(item=>item.id==='sub');\n if(staticSub&&!groups.base.some(item=>item.id==='sub'||/\\\\bsub\\\\b/i.test(item.name)))groups.base.push({...staticSub,apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null});";
+ if(html.includes(menuFallbackPatch))html=html.replace(menuFallbackPatch,menuFallbackReplacement);
  const fixes=[
   [
    "if(n.includes('sub')||n.includes('wrap'))return'subroll';",
@@ -62,7 +66,7 @@
   ["function fit(){   const wide=innerWidth>=900&&innerWidth/innerHeight>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');   if(wide){const K=Math.min(innerWidth/1600,innerHeight/900);st.style.transform=`scale(${K})`;st.style.left=(innerWidth-1600*K)/2+'px';st.style.top=(innerHeight-900*K)/2+'px';$('#scene').style.transform='';$('#scenewrap').style.height=''}   else{st.style.transform=st.style.left=st.style.top='';const k=Math.min(1,(innerWidth-8)/720);$('#scene').style.transform=`scale(${k})`;$('#scene').style.marginLeft=(innerWidth-720*k)/2+'px';$('#scenewrap').style.height=520*k+'px'} }","function fit(){   const vw=window.parent!==window?window.parent.innerWidth:innerWidth;const vh=window.parent!==window?window.parent.innerHeight:innerHeight;const wide=vw>=900&&vw/vh>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');   if(wide){const K=Math.min(vw/1600,vh/900);st.style.transform=`scale(${K})`;st.style.left=(vw-1600*K)/2+'px';st.style.top=(vh-900*K)/2+'px';$('#scene').style.transform='';$('#scenewrap').style.height=''}   else{st.style.transform=st.style.left=st.style.top='';const k=Math.min(1,(vw-8)/720);$('#scene').style.transform=`scale(${k})`;$('#scene').style.marginLeft=(vw-720*k)/2+'px';$('#scenewrap').style.height=520*k+'px'} }"],
   [".land #bases,.land #fills{top:160px;gap:4px}.land #bases .row,.land #fills .row{gap:5px}.land #bases .pan,.land #fills .pan{width:136px;height:76px}",".land #bases,.land #fills{top:140px;gap:3px}.land #bases .row,.land #fills .row{gap:3px}.land #bases .pan,.land #fills .pan{width:136px;height:66px}"],
   ["isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name)","isRoll:group==='base'&&/(?:^|[^a-z0-9])sub(?:$|[^a-z0-9])/i.test(name)"],
-  ["const sub=isSub(),sc=$('#scene');sc.classList.toggle('subm',sub);","const sub=isSub(),wrap=S.base==='wrap',sc=$('#scene');sc.classList.toggle('subm',sub);sc.classList.toggle('wrapm',wrap);let wrapVisual=$('#wrapVisual');if(!wrapVisual){wrapVisual=document.createElement('img');wrapVisual.id='wrapVisual';wrapVisual.src=IMG['wrap.webp']||'/wrap-placeholder.svg';wrapVisual.alt='Flatbread wrap';sc.insertBefore(wrapVisual,sc.firstChild);}"],
+  ["const sub=isSub(),sc=$('#scene');sc.classList.toggle('subm',sub);","const sub=isSub(),wrap=S.base==='wrap',sc=$('#scene');sc.classList.toggle('subm',sub);sc.classList.toggle('wrapm',wrap);let wrapVisual=$('#wrapVisual');if(!wrapVisual){wrapVisual=document.createElement('img');wrapVisual.id='wrapVisual';const wrapItem=Object.values(ALL).find(item=>item.cat==='base'&&/\\bwrap\\b/i.test(item.name));wrapVisual.src=wrapItem?.src||IMG['wrap.webp']||'/wrap-placeholder.svg';wrapVisual.alt='Flatbread wrap';sc.insertBefore(wrapVisual,sc.firstChild);}"],
   ["const bb=S.base&&!sub?ALL[S.base]:null;","const bb=S.base&&!sub&&!wrap?ALL[S.base]:null;"],
   ["if(!sub){if(!(hide&&K!==shownBase))shownBase=K;placeBowl($('#bowl'),shownBase)}","if(!sub&&!wrap){if(!(hide&&K!==shownBase))shownBase=K;placeBowl($('#bowl'),shownBase)}"],
  ];
@@ -79,6 +83,7 @@
  }
  html=html.replace('</body>','<script src="/quick-order-interaction-queue.js"><\/script></body>');
  const parsed=new DOMParser().parseFromString(html,'text/html');
+ const qoOverrideStyle=parsed.createElement('style');qoOverrideStyle.id='quick-order-overrides';qoOverrideStyle.textContent=quickOrderOverrideCss;parsed.head.appendChild(qoOverrideStyle);
  document.title=parsed.title;
  document.documentElement.lang=parsed.documentElement.lang||'en';
  document.head.replaceChildren(...Array.from(parsed.head.childNodes).map(node=>node.cloneNode(true)));
