@@ -20,6 +20,42 @@ html,body{margin:0;min-height:100%;background:transparent}
     const pieces=await Promise.all(responses.map(response=>response.text()));
     const source=pieces.join('');
     const parsed=new DOMParser().parseFromString(source,'text/html');
+    // Open directly on the builder. Keep the original controls in the DOM because
+    // the source script wires their handlers, but hide the introductory overlay.
+    const quickOrderStage=parsed.querySelector('#stage');
+    if(quickOrderStage)quickOrderStage.classList.add('live');
+    const quickOrderOverrides=parsed.createElement('style');
+    quickOrderOverrides.id='usb-quick-order-direct-entry';
+    quickOrderOverrides.textContent=`
+      #stage #intro,#stage #hero{display:none!important}
+      #stage #nav{
+        position:relative!important;height:0!important;min-height:0!important;
+        margin:0!important;padding:0!important;width:auto!important;
+        background:transparent!important;color:#164e3c!important;
+        display:block!important;gap:0!important;overflow:visible!important;z-index:100!important;
+      }
+      #stage #nav::after{display:none!important;content:none!important}
+      #stage #nav>img,#stage #nav .links{display:none!important}
+      #stage #nav #how{
+        position:absolute!important;top:8px!important;right:0!important;
+        display:flex!important;align-items:center!important;gap:8px!important;
+        min-height:42px!important;padding:5px 12px!important;
+        border-radius:999px!important;background:var(--g)!important;
+        color:var(--cr)!important;box-shadow:0 3px 10px #0002!important;
+      }
+      #stage #nav #how b{display:inline!important}
+      .land #stage #nav{
+        position:absolute!important;left:auto!important;right:18px!important;
+        top:8px!important;width:auto!important;
+      }
+      .port #stage #nav{
+        position:relative!important;left:auto!important;right:auto!important;
+        top:0!important;width:100%!important;flex:0 0 0!important;order:0!important;
+      }
+      .port #stage #nav #how{right:16px!important;top:8px!important}
+      #stage #howpop{top:62px!important;right:18px!important}
+    `;
+    parsed.head.appendChild(quickOrderOverrides);
     document.title=parsed.title||'Underground — Build Your Bowl';
     document.documentElement.lang=parsed.documentElement.lang||'en';
     document.head.replaceChildren(...Array.from(parsed.head.childNodes).map(node=>node.cloneNode(true)));
