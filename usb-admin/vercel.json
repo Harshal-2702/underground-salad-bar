@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/quick-order-reference.html", "destination": "https://www.undergroundsaladbar.in/quick-order-reference.html" },
+    { "source": "/quick-order-reference-part-01.txt", "destination": "https://www.undergroundsaladbar.in/quick-order-reference-part-01.txt" },
+    { "source": "/quick-order-reference-part-02.txt", "destination": "https://www.undergroundsaladbar.in/quick-order-reference-part-02.txt" },
+    { "source": "/quick-order-reference-part-03.txt", "destination": "https://www.undergroundsaladbar.in/quick-order-reference-part-03.txt" },
+    { "source": "/quick-order-reference-part-04.txt", "destination": "https://www.undergroundsaladbar.in/quick-order-reference-part-04.txt" },
+    { "source": "/quick-order-reference-part-05.txt", "destination": "https://www.undergroundsaladbar.in/quick-order-reference-part-05.txt" },
+    { "source": "/quick-order-interaction-queue.js", "destination": "https://www.undergroundsaladbar.in/quick-order-interaction-queue.js" },
+    { "source": "/wrap-placeholder.svg", "destination": "https://www.undergroundsaladbar.in/wrap-placeholder.svg" }
+  ]
+}
