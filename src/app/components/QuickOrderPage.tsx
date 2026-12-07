@@ -237,7 +237,8 @@ export function QuickOrderPage() {
         if (builderFrame.current && Math.abs(builderFrame.current.clientHeight - height) > 8) builderFrame.current.style.height = height + "px";
         return;
       }
-      if (data.type === "USB_QUICK_ORDER_PACK") {
+      if (data.type === "USB_QUICK_ORDER_PACK" || data.type === "USB_QUICK_ORDER_PLACE_ORDER") {
+        const shouldOpenCheckout = data.type === "USB_QUICK_ORDER_PLACE_ORDER";
         const packed = createPackedBowl(data.items ?? [], editingBowlId ?? makeId("bowl"));
         if (!packed) {
           setFormError("One of the selected ingredients is no longer on the live menu. Please refresh the menu and build the bowl again.");
@@ -245,6 +246,7 @@ export function QuickOrderPage() {
         }
         setBowls((current) => editingBowlId ? current.map((bowl) => bowl.id === editingBowlId ? packed : bowl) : [...current, packed]);
         setEditingBowlId(null);setDraftItems([]);setSelectedVeggies([]);setVeggieScoops(0);setFormError("");
+        if (shouldOpenCheckout) setIsCheckoutOpen(true);
       }
     };
     window.addEventListener("message", handleBuilderMessage);
