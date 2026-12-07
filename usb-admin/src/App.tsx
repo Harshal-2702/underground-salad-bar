@@ -52,7 +52,6 @@ function AdminGate() {
   if (activeSection === "quickOrder") {
     return (
       <QuickOrderPage
-        accessToken={session.access_token}
         signedInEmail={session.user.email ?? "Staff"}
         onBackToOrders={() => setActiveSection("orders")}
         onOpenMenu={() => setActiveSection("menu")}
