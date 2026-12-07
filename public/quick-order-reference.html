@@ -34,11 +34,15 @@
   ["return'pan_gc';return'soya'}","return'pan_gc';if(n.includes('soya'))return'soya';return'fill_'+n.replace(/\\s+/g,'_')}"],
   ["if(n.includes('makhani'))return'b_makhani';return'b_chipotle'}","if(n.includes('makhani'))return'b_makhani';if(n.includes('chipotle'))return'b_chipotle';return'sauce_'+n.replace(/\\s+/g,'_')}"],
   ["if(n.includes('pickl'))return'pickle';if(n.includes('lettuce')||n.includes('leaf'))return'lettuce';return'roast';","if(n.includes('kidney')||n.includes('rajma'))return'rajma';if(n.includes('chickpea')||n.includes('kabuli')||n.includes('chana'))return'chana';if(n.includes('pickl'))return'pickle';if(n.includes('lettuce')||n.includes('leaf'))return'lettuce';if(n.includes('roast'))return'roast';return'top_'+n.replace(/\\s+/g,'_');"],
-  ["new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce'])","new Set(['white','brown','pasta','greens','wrap','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce','rajma','chana'])"],
+  ["new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce','rajma','chana'])","new Set(['white','brown','pasta','greens','wrap','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce','rajma','chana'])"],
   ["const wide=innerWidth>=900&&innerWidth/innerHeight>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');","const layoutWidth=window.parent!==window?window.parent.innerWidth:innerWidth;const layoutHeight=window.parent!==window?window.parent.innerHeight:innerHeight;const wide=layoutWidth>=900&&layoutWidth/layoutHeight>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');"]
  ];
  for(const [before,after] of fixes){
-  if(!html.includes(before))throw new Error('Expected original bowl-builder rule was not found: '+before.slice(0,60));
+  // A patch may already be present when a later release rebuilds this same reference.
+  if(!html.includes(before)){
+   if(html.includes(after))continue;
+   throw new Error('Expected bowl-builder rule was not found: '+before.slice(0,60));
+  }
   html=html.replace(before,after);
  }
  html=html.replace('</body>','<script src="/quick-order-interaction-queue.js"><\/script></body>');
