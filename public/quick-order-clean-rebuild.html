@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Underground — Build Your Bowl</title>
+  <style>
+    html,body{margin:0;min-height:100%;background:#d7d9da}
+    body{font:700 14px Arial,sans-serif;color:#164e3c}
+    #loading{display:grid;place-items:center;min-height:100vh}
+  </style>
+</head>
+<body>
+  <div id="loading">Loading the Underground bowl builder…</div>
+  <script>
+  (async function(){
+    const parts = [1,2,3,4,5].map(n =>
+      "/quick-order-reference-part-" + String(n).padStart(2,"0") + ".txt"
+    );
+    const responses = await Promise.all(parts.map(path =>
+      fetch(path, { cache: "no-store" })
+    ));
+    const failed = responses.find(response => !response.ok);
+    if (failed) throw new Error("A Quick Order source part could not be loaded.");
+    const source = (await Promise.all(responses.map(response => response.text()))).join("");
+    const parsed = new DOMParser().parseFromString(source, "text/html");
+
+    document.title = parsed.title || "Underground — Build Your Bowl";
+    document.documentElement.lang = parsed.documentElement.lang || "en";
+    document.head.replaceChildren(
+      ...Array.from(parsed.head.childNodes, node => node.cloneNode(true))
+    );
+    document.body.replaceChildren();
+
+    // Execute the original source in its authored order. No string matching,
+    // runtime patch list, or browser storage is used here.
+    for (const node of Array.from(parsed.body.childNodes)) {
+      if (node.nodeName !== "SCRIPT") {
+        document.body.appendChild(node.cloneNode(true));
+        continue;
+      }
+      const script = document.createElement("script");
+      for (const attribute of Array.from(node.attributes)) {
+        script.setAttribute(attribute.name, attribute.value);
+      }
+      if (script.src) {
+        await new Promise((resolve, reject) => {
+          script.onload = resolve;
+          script.onerror = () => reject(new Error("A builder script failed to load."));
+          document.body.appendChild(script);
+        });
+      } else {
+        script.textContent = node.textContent || "";
+        document.body.appendChild(script);
+      }
+    }
+
+    // The original bowl composite/roll images and serialized-tap helper are
+    // loaded only after the builder defines its public image maps/listeners.
+    for (const path of [
+      "/quick-order-wrap-assets.js",
+      "/quick-order-customer-interaction-queue.js"
+    ]) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = path;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("A Quick Order support asset failed: " + path));
+        document.body.appendChild(script);
+      });
+    }
+  })().catch(error => {
+    const loading = document.getElementById("loading");
+    if (loading) loading.textContent = "The bowl builder could not load. Please refresh and try again.";
+    console.error(error);
+  });
+  </script>
+</body>
+</html>
