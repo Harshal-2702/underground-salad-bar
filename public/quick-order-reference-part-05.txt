@@ -159,7 +159,7 @@ async function squeeze(it,btn,start){
 function qoAddScoopControls(){
   $$('.pick').forEach(p=>{
     const id=p.dataset.id,item=ALL[id];
-    if(!item||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM'||p.parentElement?.classList.contains('pick-option'))return;
+    if(!item||item.cat==='sauce'||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM'||p.parentElement?.classList.contains('pick-option'))return;
     const wrap=document.createElement('div');
     wrap.className='pick-option';
     p.parentNode.insertBefore(wrap,p);
@@ -179,7 +179,7 @@ function qoAddScoopControls(){
   });
 }
 function adjustScoop(id,delta){
- const item=ALL[id];if(!item||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM')return;
+ const item=ALL[id];if(!item||item.cat==='sauce'||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM')return;
  const groupIds=item.apiSelectionMode==='VEGETABLE_MIX'?S.top.filter(value=>ALL[value]?.apiCategoryId===item.apiCategoryId&&ALL[value]?.apiSelectionMode==='VEGETABLE_MIX'):[id];
  if(!groupIds.length)return;
  const current=Number(S.scoops?.[id]||1),next=Math.max(0,Math.min(20,current+delta));
@@ -202,7 +202,7 @@ async function act(btn,from,dropStart){
  if(!it.apiCategoryId){toast('This option is not on the current live menu.');return}
  const snap=JSON.stringify(S);
  if(c==='base'&&S.base===it.id){adjustScoop(it.id,1);return}
- if(c!=='base'&&S[c].includes(it.id)){if(it.apiSelectionMode!=='HALF_SCOOP_PAIR'&&it.apiSelectionMode!=='FIXED_ITEM'){adjustScoop(it.id,1);return}hist.push(snap);S[c]=S[c].filter(i=>i!==it.id);delete S.scoops[it.id];if(c==='fill')qoUpdatePairScoops(it.apiCategoryId);render();cap(nm(it)+' removed.');return}
+ if(c!=='base'&&S[c].includes(it.id)){if(c!=='sauce'&&it.apiSelectionMode!=='HALF_SCOOP_PAIR'&&it.apiSelectionMode!=='FIXED_ITEM'){adjustScoop(it.id,1);return}hist.push(snap);S[c]=S[c].filter(i=>i!==it.id);delete S.scoops[it.id];if(c==='fill')qoUpdatePairScoops(it.apiCategoryId);render();cap(nm(it)+' removed.');return}
  const n=c==='base'?0:S[c].filter(id=>ALL[id]?.apiCategoryId===it.apiCategoryId).length;
  const lim=it.apiMaxSelections==null?LIM[c]:Math.min(LIM[c],it.apiMaxSelections);
  if(c!=='base'&&(S[c].length>=LIM[c]||n>=lim)){toast(c==='fill'?'Max 2 fillings. Tap one to take it out.':c==='sauce'?'Max 3 dressings. Tap one to take it out.':'Max 3 toppings. Tap one to take it out.');return}
