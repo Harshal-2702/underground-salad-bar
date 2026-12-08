@@ -271,7 +271,8 @@ img{display:block;-webkit-user-drag:none;user-select:none}
     <div class="step"><i></i><span>Pick dressing</span></div>
     <div class="step"><i></i><span>Add toppings</span></div>
     <div id="count">0 picks</div>
-    <button id="pack" disabled>Pack it ↗</button>
+    <button id="pack" disabled>Add more bowl ↗</button>
+    <button id="place-order" disabled>Place order ↗</button>
     <button id="undo" disabled>↶ Undo</button>
   </div>
   <div id="st1" class="sticker mk">Make it yours!</div>
