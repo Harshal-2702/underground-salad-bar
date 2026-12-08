@@ -124,6 +124,16 @@
       }
     }
 
+    // The original builder declares BOWLIMG and BOWLGEO as top-level constants.
+    // Expose those same objects for the separate Wrap asset bundle without replacing
+    // the builder's own bindings or changing its rendering code.
+    const assetMapBridge = document.createElement("script");
+    assetMapBridge.textContent = "window.BOWLIMG = BOWLIMG; window.BOWLGEO = BOWLGEO;";
+    document.body.appendChild(assetMapBridge);
+    if (!window.BOWLIMG || !window.BOWLGEO) {
+      throw new Error("Quick Order bowl image maps could not be exposed to the Wrap asset bundle.");
+    }
+
     // The original bowl composite/roll images and serialized-tap helper are
     // loaded only after the builder defines its public image maps/listeners.
     for (const path of [
