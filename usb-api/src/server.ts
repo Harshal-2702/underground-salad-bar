@@ -65,8 +65,12 @@ app.use(
         return callback(null, false);
       }
 
+      // The customer apex domain is now served by the Quick Order Vercel project.
+      // Keep this exact-origin exception narrow; do not allow arbitrary subdomains.
       const allowed =
-        allowedOrigins.has(origin) || isTrustedAdminPreviewOrigin(origin);
+        allowedOrigins.has(origin) ||
+        origin === "https://undergroundsaladbar.in" ||
+        isTrustedAdminPreviewOrigin(origin);
 
       callback(null, allowed);
     },
