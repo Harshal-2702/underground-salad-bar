@@ -27,7 +27,7 @@ function picks(){
 function qoAddScoopControls(){
   $$('.pick').forEach(p=>{
     const id=p.dataset.id,item=ALL[id];
-    if(!item||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM'||p.parentElement?.classList.contains('pick-option'))return;
+    if(!item||item.cat==='sauce'||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM'||p.parentElement?.classList.contains('pick-option'))return;
     const wrap=document.createElement('div');
     wrap.className='pick-option';
     p.parentNode.insertBefore(wrap,p);
