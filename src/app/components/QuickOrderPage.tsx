@@ -464,7 +464,7 @@ export function QuickOrderPage() {
           <iframe
             ref={builderFrame}
             title="Underground Build Your Bowl"
-            src="/quick-order-customer-reference.html"
+            src="/quick-order-clean-rebuild.html"
             className="qo-reference-builder-frame"
             scrolling="no"
           />
