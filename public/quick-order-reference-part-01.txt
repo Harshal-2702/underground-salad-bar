@@ -198,6 +198,13 @@ img{display:block;-webkit-user-drag:none;user-select:none}
 .fly{position:fixed;left:0;top:0;z-index:70;pointer-events:none;will-change:transform}
 .fly>img{width:100%;filter:drop-shadow(0 18px 14px #0005)}
 @media (prefers-reduced-motion:reduce){.live *{animation:none !important}}
+
+/* Checkpoint 1: enter directly into the bowl builder with a minimal header. */
+#intro{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#nav{background:transparent!important;justify-content:flex-end!important;padding:0 24px!important}
+#nav::after{display:none!important}
+#nav>img,#nav .links{display:none!important}
+#nav #how{margin-left:auto!important}
 </style>
 <style id="quick-order-customer-layout">
 #receipt,#scrim{display:none!important}
