@@ -50,10 +50,13 @@
       ]
     ];
     for (const [before, after] of rollRules) {
-      if (source.split(before).length - 1 !== 1) {
+      const oldCount = source.split(before).length - 1;
+      const correctedCount = source.split(after).length - 1;
+      if (oldCount === 1 && correctedCount === 0) {
+        source = source.replace(before, after);
+      } else if (oldCount !== 0 || correctedCount !== 1) {
         throw new Error("Quick Order Wrap/Sub compatibility rule could not be verified.");
       }
-      source = source.replace(before, after);
     }
 
     const parsed = new DOMParser().parseFromString(source, "text/html");
