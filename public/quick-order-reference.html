@@ -1,5 +1,24 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Underground — Build Your Bowl</title><style>html,body{margin:0;min-height:100%;background:#d7d9da}body{font:700 14px Arial,sans-serif;color:#164e3c}#loading{display:grid;place-items:center;min-height:100vh}</style></head><body><div id="loading">Loading the Underground bowl builder…</div><script>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Underground — Build Your Bowl</title><style>html,body{margin:0;min-height:100%;background:#d7d9da}body{font:700 14px Arial,sans-serif;color:#164e3c}#loading{display:grid;place-items:center;min-height:100vh}
+/* Quick Order cleanup: remove coral navigation bar, retain How it works */
+#nav{background:transparent!important;color:var(--ink)!important;height:54px!important;padding:0 28px!important;justify-content:flex-end!important;gap:0!important}
+#nav::after{display:none!important}
+#nav>img,#nav .links{display:none!important}
+#how{display:flex!important;background:var(--g)!important;color:var(--cr)!important;border-radius:99px!important;padding:8px 14px!important;box-shadow:0 3px 0 var(--gd)!important;margin-left:auto!important}
+#how b,.port #how b{display:inline!important}
+/* Fit all six base choices in the desktop viewport */
+.land #bases{top:108px!important;gap:2px!important}
+.land #bases .row{gap:2px!important}
+.land #bases .pan{width:124px!important;height:54px!important}
+.land #bases .pick{gap:2px!important}
+.land #bases .pill{font-size:12px!important;padding:2px 8px 2px 3px!important}
+/* Wrap uses the flat tortilla artwork, not the sub-roll artwork */
+#wrapVisual{position:absolute;left:35px;top:72px;width:560px;height:auto;opacity:0;pointer-events:none;object-fit:contain;filter:drop-shadow(0 18px 14px #0005);z-index:0}
+.wrapm #bowl,.wrapm #bowlF,.wrapm #roll,.wrapm #rollTop{opacity:0!important}
+.wrapm #wrapVisual{animation:wrapReveal .7s cubic-bezier(.2,.9,.25,1) both}
+@keyframes wrapReveal{0%{opacity:0;transform:translateY(18px) scale(.78) rotate(-5deg)}65%{opacity:1;transform:translateY(-3px) scale(1.035) rotate(1deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+
+</style></head><body><div id="loading">Loading the Underground bowl builder…</div><script>
 (async function(){
  const paths=[1,2,3,4,5].map(n=>'/quick-order-reference-part-'+String(n).padStart(2,'0')+'.txt');
  const responses=await Promise.all(paths.map(path=>fetch(path,{cache:'no-store'})));
@@ -13,11 +32,11 @@
   ],
   [
    "return{id,name,sub:'',cat:group,img:asset,src:IMG[asset+'.webp']||IMG['white.webp'],lab:[.48,.82],",
-   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:category.itemImages?.[name]||IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
+   "const visual=REF_FALLBACK[group].find(x=>x.id===id);return{id,name:visual?.name||name,sub:visual?.sub||'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:IMG[asset+'.webp']||category.itemImages?.[name]||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
   ],
   [
    "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}",
-   "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,isRoll:group==='base'&&x.id==='sub',apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}"
+   "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,isRoll:group==='base'&&(x.id==='wrap'||x.id==='sub'),apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}"
   ],
   ["const isSub=()=>S.base==='sub';","const isSub=()=>Boolean(ALL[S.base]?.isRoll);"],
   ["if(it.id==='sub'){render();settle($('#roll'))}","if(it.isRoll){render();settle($('#roll'))}"],
@@ -29,10 +48,30 @@
    "const h=port?Math.max(window.innerHeight,document.documentElement.scrollHeight,document.body.scrollHeight):window.innerHeight;",
    "const h=port?Math.max(window.innerHeight,document.getElementById('stage')?.scrollHeight||0):window.innerHeight;"
   ],
-  [".port #stage{display:flex;flex-direction:column;padding-bottom:100px}",".port #stage{display:flex;flex-direction:column;padding-bottom:0}"]
+  [".port #stage{display:flex;flex-direction:column;padding-bottom:100px}",".port #stage{display:flex;flex-direction:column;padding-bottom:0}"],
+  ["if(n.includes('quinoa'))return'brown';return'white'","if(n.includes('quinoa'))return'quinoa';return'base_'+n.replace(/\\s+/g,'_')"],
+  ["return'pan_gc';return'soya'}","return'pan_gc';if(n.includes('soya'))return'soya';return'fill_'+n.replace(/\\s+/g,'_')}"],
+  ["if(n.includes('makhani'))return'b_makhani';return'b_chipotle'}","if(n.includes('makhani'))return'b_makhani';if(n.includes('chipotle'))return'b_chipotle';return'sauce_'+n.replace(/\\s+/g,'_')}"],
+  ["if(n.includes('pickl'))return'pickle';if(n.includes('lettuce')||n.includes('leaf'))return'lettuce';return'roast';","if(n.includes('kidney')||n.includes('rajma'))return'rajma';if(n.includes('chickpea')||n.includes('kabuli')||n.includes('chana'))return'chana';if(n.includes('pickl'))return'pickle';if(n.includes('lettuce')||n.includes('leaf'))return'lettuce';if(n.includes('roast'))return'roast';return'top_'+n.replace(/\\s+/g,'_');"],
+  ["new Set(['white','brown','pasta','greens','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce','rajma','chana'])","new Set(['white','brown','pasta','greens','wrap','sub','chk_gc','chk_ch','pan_gc','pan_ch','soya','chipotle','hung','pesto','makhani','roast','pickle','lettuce','rajma','chana'])"],
+  ["const wide=innerWidth>=900&&innerWidth/innerHeight>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');","const layoutWidth=window.parent!==window?window.parent.innerWidth:innerWidth;const layoutHeight=window.parent!==window?window.parent.innerHeight:innerHeight;const wide=layoutWidth>=900&&layoutWidth/layoutHeight>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');"],
+  ["isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name)","isRoll:group==='base'&&/(?:^|[^a-z0-9])sub(?:$|[^a-z0-9])/i.test(name)"],
+  ["isRoll:group==='base'&&(x.id==='wrap'||x.id==='sub')","isRoll:group==='base'&&x.id==='sub'"],
+  ["if(it.isRoll){render();settle($('#roll'))}","if(it.id==='sub'){render();settle($('#roll'))}"],
+  ["const isSub=()=>Boolean(ALL[S.base]?.isRoll);","const isSub=()=>S.base==='sub';"],
+  ["function fit(){   const wide=innerWidth>=900&&innerWidth/innerHeight>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');   if(wide){const K=Math.min(innerWidth/1600,innerHeight/900);st.style.transform=`scale(${K})`;st.style.left=(innerWidth-1600*K)/2+'px';st.style.top=(innerHeight-900*K)/2+'px';$('#scene').style.transform='';$('#scenewrap').style.height=''}   else{st.style.transform=st.style.left=st.style.top='';const k=Math.min(1,(innerWidth-8)/720);$('#scene').style.transform=`scale(${k})`;$('#scene').style.marginLeft=(innerWidth-720*k)/2+'px';$('#scenewrap').style.height=520*k+'px'} }","function fit(){   const vw=window.parent!==window?window.parent.innerWidth:innerWidth;const vh=window.parent!==window?window.parent.innerHeight:innerHeight;const wide=vw>=900&&vw/vh>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');   if(wide){const K=Math.min(vw/1600,vh/900);st.style.transform=`scale(${K})`;st.style.left=(vw-1600*K)/2+'px';st.style.top=(vh-900*K)/2+'px';$('#scene').style.transform='';$('#scenewrap').style.height=''}   else{st.style.transform=st.style.left=st.style.top='';const k=Math.min(1,(vw-8)/720);$('#scene').style.transform=`scale(${k})`;$('#scene').style.marginLeft=(vw-720*k)/2+'px';$('#scenewrap').style.height=520*k+'px'} }"]
+  [".land #bases,.land #fills{top:160px;gap:4px}.land #bases .row,.land #fills .row{gap:5px}.land #bases .pan,.land #fills .pan{width:136px;height:76px}",".land #bases,.land #fills{top:140px;gap:3px}.land #bases .row,.land #fills .row{gap:3px}.land #bases .pan,.land #fills .pan{width:136px;height:66px}"]
+  ["isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name)","isRoll:group==='base'&&/(?:^|[^a-z0-9])sub(?:$|[^a-z0-9])/i.test(name)"],
+  ["const sub=isSub(),sc=$('#scene');sc.classList.toggle('subm',sub);","const sub=isSub(),wrap=S.base==='wrap',sc=$('#scene');sc.classList.toggle('subm',sub);sc.classList.toggle('wrapm',wrap);let wrapVisual=$('#wrapVisual');if(!wrapVisual){wrapVisual=document.createElement('img');wrapVisual.id='wrapVisual';wrapVisual.src=IMG['wrap.webp']||'/wrap-placeholder.svg';wrapVisual.alt='Flatbread wrap';sc.insertBefore(wrapVisual,sc.firstChild);}"],
+  ["const bb=S.base&&!sub?ALL[S.base]:null;","const bb=S.base&&!sub&&!wrap?ALL[S.base]:null;"],
+  ["if(!sub){if(!(hide&&K!==shownBase))shownBase=K;placeBowl($('#bowl'),shownBase)}","if(!sub&&!wrap){if(!(hide&&K!==shownBase))shownBase=K;placeBowl($('#bowl'),shownBase)}"]
  ];
- for(const [before,after] of fixes){
-  if(!html.includes(before))throw new Error('Expected original bowl-builder rule was not found: '+before.slice(0,60));
+ for(const [before,after] of fixes.filter(([before,after])=>!String(before).includes('isRoll')&&!String(after).includes('isRoll')&&!String(before).includes('isSub')&&!String(after).includes('isSub'))){
+  // A patch may already be present when a later release rebuilds this same reference.
+  if(!html.includes(before)){
+   if(html.includes(after))continue;
+   throw new Error('Expected bowl-builder rule was not found: '+before.slice(0,60));
+  }
   html=html.replace(before,after);
  }
  html=html.replace('</body>','<script src="/quick-order-interaction-queue.js"><\/script></body>');
