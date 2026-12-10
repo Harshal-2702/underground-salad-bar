@@ -313,7 +313,14 @@ function qoRebuildMenu(categories){
 }
 function qoReportHeight(){
  if(window.parent===window)return;
- requestAnimationFrame(()=>{const port=document.documentElement.classList.contains('port');const h=port?Math.max(window.innerHeight,document.documentElement.scrollHeight,document.body.scrollHeight):window.innerHeight;window.parent.postMessage({type:'USB_QUICK_ORDER_HEIGHT',height:Math.ceil(h)},window.location.origin)});
+ requestAnimationFrame(()=>{
+  const viewport=window.parent;
+  const port=document.documentElement.classList.contains('port');
+  const stage=document.getElementById('stage');
+  const stageHeight=stage?stage.getBoundingClientRect().height:document.documentElement.scrollHeight;
+  const h=port?Math.max(viewport.innerHeight,Math.ceil(stageHeight)):viewport.innerHeight;
+  window.parent.postMessage({type:'USB_QUICK_ORDER_HEIGHT',height:Math.ceil(h)},window.location.origin);
+ });
 }
 function qoUpdatePairScoops(categoryId){
  const pair=S.fill.filter(id=>ALL[id]?.apiCategoryId===categoryId);
