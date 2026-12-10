@@ -62,7 +62,7 @@
       item.src = IMG["greens.webp"];
       return;
     }
-    if (menuGroup === "beans" || menuGroup === "addons" || n.includes("hummus") || n.includes("mashed potato")) {
+    if (menuGroup === "addons" || n.includes("hummus") || n.includes("mashed potato")) {
       item.src = hasMenuImage || illustration(item.name);
     }
   };
@@ -82,7 +82,9 @@
     originalPicks();
     const renderExtra = (items, selector, offset) => {
       const one = (item, index) => {
-        const visual = '<div class="heap pan"><div class="well fsrc" style="background-image:url(&quot;' + item.src + '&quot;)"></div></div>';
+        const visual = item.menuGroup === "beans"
+          ? '<div class="heap tub"><img class="cb" src="' + CUP + '" alt=""><div class="fill fsrc" style="background-image:url(&quot;' + item.src + '&quot;)"></div><img src="' + CUPF + '" alt=""></div>'
+          : '<div class="heap pan"><div class="well fsrc" style="background-image:url(&quot;' + item.src + '&quot;)"></div></div>';
         const dot = '<b><img src="' + item.src + '" alt=""></b>';
         return '<button class="pick" data-id="' + item.id + '" style="--d:' +
           (0.15 + (index + offset) * 0.05).toFixed(2) + 's" aria-pressed="false">' +
@@ -113,8 +115,7 @@
           const item = qoItem(renderCategory, category, String(name), index, used);
           item.menuGroup = menuGroup;
           const normalizedName = normalized(name);
-          if (menuGroup === "beans") item.id = "bean_" + normalizedName.replace(/\s+/g, "_");
-          else if (menuGroup === "addons") item.id = "addon_" + normalizedName.replace(/\s+/g, "_");
+          if (menuGroup === "addons") item.id = "addon_" + normalizedName.replace(/\s+/g, "_");
           else if (menuGroup === "veggies" && normalizedName === "greens") item.id = "top_greens";
           else if (menuGroup === "veggies" && normalizedName === "roasted") item.id = "roast";
           else if (menuGroup === "dressing" && normalizedName === "paprika") item.id = "dressing_paprika";
@@ -247,14 +248,17 @@
     ".qo-bottle-body{position:absolute;left:8%;right:8%;top:27%;bottom:3%;border-radius:12px 12px 15px 15px;background:linear-gradient(90deg,var(--qo-bottle),var(--qo-bottle-light) 45%,var(--qo-bottle))}",
     ".qo-bottle-label{position:absolute;left:4%;right:4%;top:25%;height:45%;background:#fff5e7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;color:#183c2d}",
     ".qo-bottle-label b{font-size:5px;letter-spacing:.2px}.qo-bottle-label span{font-family:Arial,sans-serif;font-size:7px;line-height:1.1;font-weight:900}",
-    ".port #beans,.port #addons{position:relative;left:auto;top:auto;width:100%;order:7;display:flex;flex-direction:column;align-items:stretch}",
+    ".port #beans,.port #addons{position:relative;left:auto;top:auto;width:100%;order:7;display:flex;flex-direction:column;align-items:flex-start}",
     ".port #addons{order:8}",
-    ".port #beans .row,.port #addons .row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 2px 14px;align-items:flex-end}",
+    ".port #beans .row,.port #addons .row{display:flex;gap:24px;width:100%;box-sizing:border-box;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 2px 14px;align-items:flex-end}",
     ".port #beans .pick-option,.port #addons .pick-option,.port #tops .pick-option{flex:0 0 132px;width:132px;max-width:132px;scroll-snap-align:start}",
     ".port #tops .pan,.port #beans .pan,.port #addons .pan{width:132px;height:88px}",
     ".port #tops .tub,.port #beans .tub,.port #addons .tub{width:118px;height:122px}",
     "@media(max-width:520px){.port #beans .pick-option,.port #addons .pick-option,.port #tops .pick-option{flex-basis:124px;width:124px;max-width:124px}}",
-    ".port .grp .row,.port #beans .row,.port #addons .row{gap:20px}"
+    ".port .grp .row{gap:24px}",
+    ".port #beans .row,.port #addons .row{gap:24px}",
+    ".port #beans .sec-h,.port #addons .sec-h{align-self:flex-start}",
+    ".port #bases .row>.pick-option,.port #fills .row>.pick-option{flex:0 0 132px;width:132px;max-width:132px;min-width:132px;scroll-snap-align:start}"
   ].join("\n");
   document.head.appendChild(responsiveStyle);
 
