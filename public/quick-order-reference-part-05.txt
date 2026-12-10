@@ -278,7 +278,7 @@ function qoItem(group,category,name,index,used){
  const mode=category.selectionMode||'STANDARD';
  const price=(mode==='VEGETABLE_MIX'||category.pricingMode==='CATEGORY_SCOOP')?Number(category.pricePerScoop||0):Number(category.itemPrices?.[name]??0);
  const colors=({b_chipotle:['#c24a1e','#f39a66'],b_hung:['#f4efe2','#ffffff'],b_pesto:['#567a1f','#a3c062'],b_makhani:['#d6662a','#f7a46a']})[asset]||['#c24a1e','#f39a66'];
- return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])sub(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:IMG[asset+'.webp']||category.itemImages?.[name]||IMG['white.webp'],lab:[.48,.82],c:colors[0],h:colors[1],apiCategoryId:category.id,apiName:name,apiSelectionMode:mode,apiPricingMode:category.pricingMode||'ITEM_SCOOP',apiMaxSelections:category.maxSelections==null?null:Number(category.maxSelections),apiPrice:Number.isFinite(price)?price:0};
+ return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])sub(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:IMG[asset+'.webp']||category.itemImages?.[name]||IMG['white.webp'],lab:({b_chipotle:[.516,.82],b_hung:[.48,.81],b_pesto:[.485,.83],b_makhani:[.457,.80]})[asset]||[.48,.82],c:colors[0],h:colors[1],apiCategoryId:category.id,apiName:name,apiSelectionMode:mode,apiPricingMode:category.pricingMode||'ITEM_SCOOP',apiMaxSelections:category.maxSelections==null?null:Number(category.maxSelections),apiPrice:Number.isFinite(price)?price:0};
 }
 function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,isRoll:group==='base'&&x.id==='sub',apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}
 function qoRebuildMenu(categories){
