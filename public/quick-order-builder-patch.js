@@ -119,20 +119,16 @@
           else if (menuGroup === "veggies" && normalizedName === "greens") item.id = "top_greens";
           else if (menuGroup === "veggies" && normalizedName === "roasted") item.id = "roast";
           else if (menuGroup === "dressing" && normalizedName === "paprika") item.id = "dressing_paprika";
-          else if (menuGroup === "dressing" && normalizedName === "garlic") item.id = "dressing_garlic";
+          else if (menuGroup === "dressing" && normalizedName === "hung curd garlic") item.id = "dressing_garlic";
           else if (menuGroup === "base" && normalizedName === "quinoa") item.id = "quinoa";
           else if (menuGroup === "base" && normalizedName === "hummus") item.id = "hummus";
           else if (menuGroup === "base" && normalizedName === "mashed potato") item.id = "mashed_potato";
           used.add(item.id);
           assignMissingAsset(item, category, menuGroup);
-          if (menuGroup === "dressing" && /^(paprika|garlic)$/i.test(String(name))) {
-            item.genericBottle = true;
-            item.c = /paprika/i.test(String(name)) ? "#b84b2f" : "#e3d8ba";
-            item.h = /paprika/i.test(String(name)) ? "#ec9b63" : "#fff5d9";
-            item.src = category.itemImages && category.itemImages[name] || illustration(name);
-            const texture = /paprika/i.test(String(name)) ? SAUCETEX.chipotle : SAUCETEX.hung;
-            if (texture) SAUCETEX[item.id] = texture;
-            if (SAUCEIMG) SAUCEIMG[item.id] = SAUCEIMG[/paprika/i.test(String(name)) ? "chipotle" : "hung"];
+          if (menuGroup === "dressing" && /^(paprika|hung curd garlic)$/i.test(String(name))) {
+            const sourceKey = /^paprika$/i.test(String(name)) ? "chipotle" : "hung";
+            if (SAUCETEX && SAUCETEX[sourceKey]) SAUCETEX[item.id] = SAUCETEX[sourceKey];
+            if (SAUCEIMG && SAUCEIMG[sourceKey]) SAUCEIMG[item.id] = SAUCEIMG[sourceKey];
           }
           return item;
         })
