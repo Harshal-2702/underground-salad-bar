@@ -112,6 +112,16 @@
       ? (category.items || []).map((name, index) => {
           const item = qoItem(renderCategory, category, String(name), index, used);
           item.menuGroup = menuGroup;
+          const normalizedName = normalized(name);
+          if (menuGroup === "beans") item.id = "bean_" + normalizedName.replace(/\s+/g, "_");
+          else if (menuGroup === "addons") item.id = "addon_" + normalizedName.replace(/\s+/g, "_");
+          else if (menuGroup === "veggies" && normalizedName === "greens") item.id = "top_greens";
+          else if (menuGroup === "dressing" && normalizedName === "paprika") item.id = "dressing_paprika";
+          else if (menuGroup === "dressing" && normalizedName === "garlic") item.id = "dressing_garlic";
+          else if (menuGroup === "base" && normalizedName === "quinoa") item.id = "quinoa";
+          else if (menuGroup === "base" && normalizedName === "hummus") item.id = "hummus";
+          else if (menuGroup === "base" && normalizedName === "mashed potato") item.id = "mashed_potato";
+          used.add(item.id);
           assignMissingAsset(item, category, menuGroup);
           if (menuGroup === "dressing" && /^(paprika|garlic)$/i.test(String(name))) {
             item.genericBottle = true;
@@ -125,6 +135,24 @@
           return item;
         })
       : [];
+    const aliasBowlBase = (alias, source) => {
+      for (const key of Object.keys(BOWLIMG)) {
+        if (key === source || key.startsWith(source + "_")) {
+          const next = alias + key.slice(source.length);
+          if (!BOWLIMG[next]) BOWLIMG[next] = BOWLIMG[key];
+        }
+      }
+      for (const key of Object.keys(BOWLGEO)) {
+        if (key === source || key.startsWith(source + "_")) {
+          const next = alias + key.slice(source.length);
+          if (!BOWLGEO[next]) BOWLGEO[next] = BOWLGEO[key];
+        }
+      }
+    };
+    aliasBowlBase("quinoa", "brown");
+    aliasBowlBase("hummus", "white");
+    aliasBowlBase("mashed_potato", "white");
+
     const groups = {
       base: make(base, "base", "base"),
       fill: make(protein, "protein", "fill"),
@@ -160,6 +188,43 @@
       image.src = item.src;
     });
     qoReportHeight();
+  };
+
+  /* Expand the authored bowl placements for the full approved menu selection range. */
+  const makeDenseLayout = (count, front) => {
+    const columns = Math.min(4, Math.ceil(Math.sqrt(count * 1.25)));
+    const rows = Math.ceil(count / columns);
+    const width = Math.max(78, 136 - (count - 4) * 7);
+    return Array.from({ length: count }, (_, index) => {
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      const x = columns === 1 ? 230 : 230 + (column - (columns - 1) / 2) * Math.min(110, 340 / (columns - 1));
+      const y = front
+        ? 220 + (row - (rows - 1) / 2) * 30
+        : 162 + (row - (rows - 1) / 2) * 74;
+      return [x, y, width];
+    });
+  };
+  for (let count = 5; count <= 12; count++) {
+    SEC[count - 1] = makeDenseLayout(count, false);
+    FRONT[count - 1] = makeDenseLayout(count, true);
+  }
+
+  /* Enforce each visible picker group's limit before the legacy shared top-layer limit. */
+  const originalAct = act;
+  act = async function (button, from, dropStart) {
+    const item = ALL[button && button.dataset && button.dataset.id];
+    if (item && item.cat === "top" && !S.top.includes(item.id)) {
+      const categoryCount = S.top.filter(id => ALL[id] && ALL[id].apiCategoryId === item.apiCategoryId).length;
+      const categoryLimit = item.apiMaxSelections == null ? LIM.top : item.apiMaxSelections;
+      if (S.top.length >= LIM.top || categoryCount >= categoryLimit) {
+        const label = item.menuGroup === "beans" ? "beans" :
+          item.menuGroup === "addons" ? "add-ons" : "vegetables";
+        toast("Choose up to " + categoryLimit + " " + label + ".");
+        return;
+      }
+    }
+    return originalAct(button, from, dropStart);
   };
 
   const responsiveStyle = document.createElement("style");
