@@ -259,6 +259,12 @@
 
   const originalFit = fit;
   fit = function () { originalFit(); qoReportHeight(); };
+  // The parent owns the browser viewport; an expanded portrait iframe does not
+  // receive a resize when the outer browser changes size or orientation.
+  window.addEventListener("message", event => {
+    if (event.origin !== window.location.origin || event.source !== window.parent) return;
+    if (event.data && event.data.type === "USB_QUICK_ORDER_VIEWPORT") fit();
+  });
   if (window.visualViewport) window.visualViewport.addEventListener("resize", () => fit(), { passive:true });
   const observer = new ResizeObserver(() => {
     if (window.__qoHeightFrame) cancelAnimationFrame(window.__qoHeightFrame);
