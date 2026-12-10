@@ -221,7 +221,7 @@ async function act(btn,from,dropStart){
  hist.push(snap);busy=true;const src=from||btn.querySelector('.fsrc,.bot').getBoundingClientRect();
  try{
   if(c==='base'){S.base=it.id;S.scoops[it.id]=1;if(it.isRoll||it.id==='sub'){render();settle($('#roll'))}else await addHeap(it,src);cap(it.name+' added.')}
-  else if(c==='sauce'){S.sauce.push(it.id);S.scoops[it.id]=1;cap(it.name+' on top.');await squeeze(it,btn,dropStart)}
+  else if(c==='sauce'){S.sauce.push(it.id);S.scoops[it.id]=1;cap(it.name+' on the side.');await squeeze(it,btn,dropStart)}
   else{S[c].push(it.id);const mixMate=it.apiSelectionMode==='VEGETABLE_MIX'?S[c].find(id=>id!==it.id&&ALL[id]?.apiCategoryId===it.apiCategoryId&&ALL[id]?.apiSelectionMode==='VEGETABLE_MIX'):null;S.scoops[it.id]=mixMate?Number(S.scoops?.[mixMate]||1):1;if(c==='fill')qoUpdatePairScoops(it.apiCategoryId);await addHeap(it,src);cap(it.id==='lettuce'?'Lettuce packed on the side.':nm(it)+' added.')}
   if(!S.base&&c!=='base')toast('Don’t forget a base.');
  }finally{busy=false;render()}
