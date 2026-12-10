@@ -130,7 +130,7 @@ img{display:block;-webkit-user-drag:none;user-select:none}
 #pack{background:var(--c);color:var(--cr);border-radius:99px;padding:0 20px;min-height:44px;white-space:nowrap;box-shadow:0 3px 0 var(--cd)}
 #pack:disabled{opacity:.45;cursor:not-allowed}
 #undo{padding:0 12px;min-height:44px;border-radius:99px;white-space:nowrap}#undo:disabled{opacity:.35}
-.sticker{position:absolute;font-size:24px;padding:6px 16px;border-radius:14px;box-shadow:0 5px 0 #0002,0 8px 14px #0003}
+.sticker{position:absolute;font-size:24px;padding:6px 16px;border-radius:14px;box-shadow:0 5px 0 #0002,0 8px 14px #0003;pointer-events:none}
 #st1{left:1250px;top:790px;background:var(--c);color:var(--cr);transform:rotate(-6deg)}
 #st2{left:1440px;top:842px;background:var(--g);color:var(--cr);transform:rotate(5deg)}
 
