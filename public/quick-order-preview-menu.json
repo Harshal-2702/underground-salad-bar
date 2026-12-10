@@ -99,12 +99,14 @@
       "items": [
         "Chipotle",
         "Pesto",
+        "Makhani",
         "Paprika",
         "Garlic"
       ],
       "itemPrices": {
         "Chipotle": 50,
         "Pesto": 50,
+        "Makhani": 50,
         "Paprika": 50,
         "Garlic": 50
       }
