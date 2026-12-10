@@ -62,7 +62,7 @@
       item.src = IMG["greens.webp"];
       return;
     }
-    if (menuGroup === "beans" || menuGroup === "addons" || n.includes("hummus") || n.includes("mashed potato")) {
+    if (menuGroup === "addons" || n.includes("hummus") || n.includes("mashed potato")) {
       item.src = hasMenuImage || illustration(item.name);
     }
   };
@@ -82,7 +82,9 @@
     originalPicks();
     const renderExtra = (items, selector, offset) => {
       const one = (item, index) => {
-        const visual = '<div class="heap pan"><div class="well fsrc" style="background-image:url(&quot;' + item.src + '&quot;)"></div></div>';
+        const visual = item.menuGroup === "beans"
+          ? '<div class="heap tub"><img class="cb" src="' + CUP + '" alt=""><div class="fill fsrc" style="background-image:url(&quot;' + item.src + '&quot;)"></div><img src="' + CUPF + '" alt=""></div>'
+          : '<div class="heap pan"><div class="well fsrc" style="background-image:url(&quot;' + item.src + '&quot;)"></div></div>';
         const dot = '<b><img src="' + item.src + '" alt=""></b>';
         return '<button class="pick" data-id="' + item.id + '" style="--d:' +
           (0.15 + (index + offset) * 0.05).toFixed(2) + 's" aria-pressed="false">' +
@@ -113,8 +115,7 @@
           const item = qoItem(renderCategory, category, String(name), index, used);
           item.menuGroup = menuGroup;
           const normalizedName = normalized(name);
-          if (menuGroup === "beans") item.id = "bean_" + normalizedName.replace(/\s+/g, "_");
-          else if (menuGroup === "addons") item.id = "addon_" + normalizedName.replace(/\s+/g, "_");
+          if (menuGroup === "addons") item.id = "addon_" + normalizedName.replace(/\s+/g, "_");
           else if (menuGroup === "veggies" && normalizedName === "greens") item.id = "top_greens";
           else if (menuGroup === "veggies" && normalizedName === "roasted") item.id = "roast";
           else if (menuGroup === "dressing" && normalizedName === "paprika") item.id = "dressing_paprika";
@@ -232,12 +233,13 @@
   responsiveStyle.id = "quick-order-six-category-responsive";
   responsiveStyle.textContent = [
     ".land #bases .row,.land #fills .row{max-height:590px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:8px 5px 12px}",
-    ".land #tops,.land #beans,.land #addons{position:absolute;left:1240px;width:330px;display:flex;flex-direction:column;align-items:center;gap:8px}",
+    ".land #tops,.land #beans,.land #addons{position:absolute;left:1180px;width:400px;display:flex;flex-direction:column;align-items:center;gap:8px}",
     ".land #tops{top:84px}.land #beans{top:330px}.land #addons{top:575px}",
-    ".land #tops .row,.land #beans .row,.land #addons .row{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;width:100%;max-height:172px;overflow-x:auto;overflow-y:hidden;gap:10px;padding:10px 4px 12px;overscroll-behavior-x:contain;scrollbar-width:thin}",
-    ".land #tops .pick-option,.land #beans .pick-option,.land #addons .pick-option{flex:0 0 132px;width:132px;max-width:132px}",
-    ".land #tops .pan,.land #beans .pan,.land #addons .pan{width:124px;height:82px}",
-    ".land #tops .tub,.land #beans .tub,.land #addons .tub{width:120px;height:124px}",
+    ".land #tops .row,.land #beans .row,.land #addons .row{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;width:100%;max-height:172px;overflow-x:auto;overflow-y:hidden;gap:8px;padding:10px 4px 12px;overscroll-behavior-x:contain;scrollbar-width:thin}",
+    ".land #tops .pick-option,.land #beans .pick-option,.land #addons .pick-option{flex:0 0 124px;width:124px;max-width:124px}",
+    ".land #tops .pan,.land #addons .pan{width:120px;height:92px}",
+    ".land #beans .tub{width:118px;height:124px}",
+    
     ".land #tops .pill,.land #beans .pill,.land #addons .pill{max-width:132px;white-space:normal;justify-content:center;text-align:center}",
     ".land #beans .sec-h,.land #addons .sec-h{margin-top:0}",
     ".land #bar{max-width:calc(1600px - 650px)}",
