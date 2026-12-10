@@ -116,6 +116,7 @@
           if (menuGroup === "beans") item.id = "bean_" + normalizedName.replace(/\s+/g, "_");
           else if (menuGroup === "addons") item.id = "addon_" + normalizedName.replace(/\s+/g, "_");
           else if (menuGroup === "veggies" && normalizedName === "greens") item.id = "top_greens";
+          else if (menuGroup === "veggies" && normalizedName === "roasted") item.id = "roast";
           else if (menuGroup === "dressing" && normalizedName === "paprika") item.id = "dressing_paprika";
           else if (menuGroup === "dressing" && normalizedName === "garlic") item.id = "dressing_garlic";
           else if (menuGroup === "base" && normalizedName === "quinoa") item.id = "quinoa";
