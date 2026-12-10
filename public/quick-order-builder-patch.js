@@ -256,12 +256,8 @@
     ".port #tops .pan,.port #beans .pan,.port #addons .pan{width:132px;height:88px}",
     ".port #tops .tub,.port #beans .tub,.port #addons .tub{width:118px;height:122px}",
     "@media(max-width:520px){.port #beans .pick-option,.port #addons .pick-option,.port #tops .pick-option{flex-basis:124px;width:124px;max-width:124px}}",
-    /* Mobile spacing: wider snap cards, a clearer gap, and labels contained within each card. */
-    ".port .grp .row{gap:24px;padding:14px 12px 18px;scroll-padding-inline:12px}",
-    ".port .grp .pick-option{flex:0 0 144px;width:144px;max-width:144px;scroll-snap-align:start}",
-    ".port #beans .pick-option,.port #addons .pick-option,.port #tops .pick-option{flex-basis:144px;width:144px;max-width:144px}",
-    ".port .grp .pill{width:100%;max-width:144px;box-sizing:border-box;white-space:normal;justify-content:center;text-align:center;line-height:1.15;min-height:30px;padding:4px 8px}",
-    ".port #sauces .pick{width:132px;flex:none;scroll-snap-align:start}"
+    /* Mobile spacing only: keep the previous card sizes and styles unchanged. */
+    ".port .grp .row,.port #beans .row,.port #addons .row{gap:20px}"
   ].join("\\n");
   document.head.appendChild(responsiveStyle);
 
