@@ -49,9 +49,15 @@ function qoAddScoopControls(){
 
 /* ---------- layout ---------- */
 function fit(){
-  const wide=innerWidth>=900&&innerWidth/innerHeight>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');
-  if(wide){const K=Math.min(innerWidth/1600,innerHeight/900);st.style.transform=`scale(${K})`;st.style.left=(innerWidth-1600*K)/2+'px';st.style.top=(innerHeight-900*K)/2+'px';$('#scene').style.transform='';$('#scenewrap').style.height=''}
-  else{st.style.transform=st.style.left=st.style.top='';const k=Math.min(1,(innerWidth-8)/720);$('#scene').style.transform=`scale(${k})`;$('#scene').style.marginLeft=(innerWidth-720*k)/2+'px';$('#scenewrap').style.height=520*k+'px'}
+  // The parent page grows the iframe to fit the builder content. Use the real
+  // browser viewport for responsive mode so that this content height cannot
+  // accidentally make a desktop layout switch into portrait mode.
+  const viewport=window.parent!==window?window.parent:window;
+  const vw=viewport.innerWidth||innerWidth;
+  const vh=viewport.innerHeight||innerHeight;
+  const wide=vw>=900&&vw/vh>1.12;document.documentElement.className=wide?'land':'port';const st=$('#stage');
+  if(wide){const K=Math.min(vw/1600,vh/900);st.style.transform=`scale(${K})`;st.style.left=(vw-1600*K)/2+'px';st.style.top=(vh-900*K)/2+'px';$('#scene').style.transform='';$('#scenewrap').style.height=''}
+  else{st.style.transform=st.style.left=st.style.top='';const k=Math.min(1,(vw-8)/720);$('#scene').style.transform=`scale(${k})`;$('#scene').style.marginLeft=(vw-720*k)/2+'px';$('#scenewrap').style.height=520*k+'px'}
 }
 let fq=0;addEventListener("resize",()=>{cancelAnimationFrame(fq);fq=requestAnimationFrame(fit)});
 
