@@ -233,12 +233,12 @@
   responsiveStyle.id = "quick-order-six-category-responsive";
   responsiveStyle.textContent = [
     ".land #bases .row,.land #fills .row{max-height:590px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:8px 5px 12px}",
-    ".land #tops,.land #beans,.land #addons{position:absolute;left:1180px;width:400px;display:flex;flex-direction:column;align-items:center;gap:8px}",
+    ".land #tops,.land #beans,.land #addons{position:absolute;left:1168px;width:420px;display:flex;flex-direction:column;align-items:center;gap:8px}",
     ".land #tops{top:84px}.land #beans{top:330px}.land #addons{top:575px}",
     ".land #tops .row,.land #beans .row,.land #addons .row{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;width:100%;max-height:172px;overflow-x:auto;overflow-y:hidden;gap:8px;padding:10px 4px 12px;overscroll-behavior-x:contain;scrollbar-width:thin}",
-    ".land #tops .pick-option,.land #beans .pick-option,.land #addons .pick-option{flex:0 0 124px;width:124px;max-width:124px}",
-    ".land #tops .pan,.land #addons .pan{width:120px;height:92px}",
-    ".land #beans .tub{width:118px;height:124px}",
+    ".land #tops .pick-option,.land #beans .pick-option,.land #addons .pick-option{flex:0 0 132px;width:132px;max-width:132px}",
+    ".land #tops .pan,.land #addons .pan{width:124px;height:92px}",
+    ".land #beans .tub{width:124px;height:124px}",
     
     ".land #tops .pill,.land #beans .pill,.land #addons .pill{max-width:132px;white-space:normal;justify-content:center;text-align:center}",
     ".land #beans .sec-h,.land #addons .sec-h{margin-top:0}",
