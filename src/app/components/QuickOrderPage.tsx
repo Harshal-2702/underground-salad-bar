@@ -253,6 +253,48 @@ export function QuickOrderPage() {
     return () => window.removeEventListener("message", handleBuilderMessage);
   }, [categories, editingBowlId]);
 
+  useEffect(() => {
+    if (menuLoading) return;
+    const frame = builderFrame.current;
+    if (!frame) return;
+
+    const syncBuilderViewport = () => {
+      const currentFrame = builderFrame.current;
+      if (!currentFrame) return;
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const isWide = viewportWidth >= 900 && viewportWidth / Math.max(1, viewportHeight) > 1.12;
+
+      if (isWide) {
+        // Landscape builder is designed to fit exactly within the browser height.
+        currentFrame.style.height = viewportHeight + "px";
+      } else {
+        // Keep the full flowing portrait menu scrollable inside the page.
+        let contentHeight = 0;
+        try {
+          contentHeight = currentFrame.contentDocument?.documentElement?.scrollHeight ?? 0;
+        } catch {
+          contentHeight = 0;
+        }
+        currentFrame.style.height = Math.max(viewportHeight, Math.min(4200, contentHeight)) + "px";
+      }
+
+      currentFrame.contentWindow?.postMessage(
+        { type: "USB_QUICK_ORDER_VIEWPORT" },
+        window.location.origin
+      );
+    };
+
+    frame.addEventListener("load", syncBuilderViewport);
+    window.addEventListener("resize", syncBuilderViewport);
+    syncBuilderViewport();
+
+    return () => {
+      frame.removeEventListener("load", syncBuilderViewport);
+      window.removeEventListener("resize", syncBuilderViewport);
+    };
+  }, [menuLoading]);
+
   const updateForm = (key: keyof CustomerForm, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: "" }));
