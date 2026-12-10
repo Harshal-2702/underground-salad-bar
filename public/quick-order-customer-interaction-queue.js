@@ -106,6 +106,7 @@
   const style = document.createElement("style");
   style.textContent = `
     #nav { justify-content:flex-end !important; }
+    #how b { display:inline !important; }
   `;
   document.head.appendChild(style);
 
