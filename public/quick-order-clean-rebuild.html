@@ -59,6 +59,13 @@
       }
     }
 
+    const patchResponse = await fetch("/quick-order-builder-patch.js", { cache: "no-store" });
+    if (!patchResponse.ok) throw new Error("The Quick Order responsive menu patch could not be loaded.");
+    const patchSource = await patchResponse.text();
+    const patchMarker = "\n}\n</script>";
+    if (source.split(patchMarker).length - 1 !== 1) throw new Error("The builder patch insertion point is missing or ambiguous.");
+    source = source.replace(patchMarker, "\n" + patchSource + "\n}\n</script>");
+
     const parsed = new DOMParser().parseFromString(source, "text/html");
 
     document.title = parsed.title || "Underground — Build Your Bowl";

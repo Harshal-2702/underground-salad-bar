@@ -1,0 +1,203 @@
+/* Checkpoint 1 patch: six menu groups, isolated fixture rendering and responsive layout. */
+(function () {
+  const normalized = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const categoryKey = category => normalized((category && category.id || "") + " " + (category && category.name || ""));
+  const section = (id, title, afterId) => {
+    let node = document.getElementById(id);
+    if (node) return node;
+    node = document.createElement("section");
+    node.id = id;
+    node.className = "grp big qo-extra-group";
+    node.innerHTML = '<div class="sec-h disp"></div><div class="row"></div>';
+    node.querySelector(".sec-h").textContent = title;
+    const after = document.getElementById(afterId);
+    if (!after || !after.parentNode) throw new Error("Quick Order menu group anchor is missing: " + afterId);
+    after.insertAdjacentElement("afterend", node);
+    return node;
+  };
+
+  section("beans", "Beans", "tops");
+  section("addons", "Add Ons", "beans");
+  const proteinHeading = document.querySelector("#fills .sec-h");
+  const veggieHeading = document.querySelector("#tops .sec-h");
+  if (proteinHeading) proteinHeading.textContent = "Protein";
+  if (veggieHeading) veggieHeading.textContent = "Veggies";
+
+  const illustration = (name) => {
+    const n = normalized(name);
+    let main = "#e8b95f", detail = "#9a5b2d";
+    if (n.includes("kidney")) { main = "#8e3c32"; detail = "#54221f"; }
+    else if (n.includes("chick")) { main = "#e9c77f"; detail = "#b28a49"; }
+    else if (n.includes("guac")) { main = "#78a94a"; detail = "#3d713c"; }
+    else if (n.includes("egg")) { main = "#f0e6c9"; detail = "#e6b84f"; }
+    else if (n.includes("nach")) { main = "#e7a83c"; detail = "#b56a24"; }
+    else if (n.includes("hummus")) { main = "#e8d4a2"; detail = "#b58c53"; }
+    else if (n.includes("mashed")) { main = "#e9dfc7"; detail = "#c4ad83"; }
+    else if (n.includes("paprika")) { main = "#bf4c2e"; detail = "#e4a04d"; }
+    else if (n.includes("garlic")) { main = "#e8e2ce"; detail = "#a6a083"; }
+    const safeLabel = String(name).replace(/[&<>"]/g, "");
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120">' +
+      '<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".96"/><stop offset="1" stop-color="#d5d8d9"/></linearGradient>' +
+      '<linearGradient id="food" x2=".2" y2="1"><stop stop-color="' + main + '"/><stop offset="1" stop-color="' + detail + '"/></linearGradient></defs>' +
+      '<rect x="5" y="5" width="170" height="110" rx="12" fill="url(#bg)" stroke="#9da5a8" stroke-width="3"/>' +
+      '<ellipse cx="90" cy="66" rx="69" ry="39" fill="#59635e" opacity=".18"/>' +
+      '<ellipse cx="90" cy="61" rx="68" ry="38" fill="#f6f0e4" stroke="#b4a997" stroke-width="5"/>' +
+      '<ellipse cx="90" cy="57" rx="59" ry="29" fill="url(#food)"/>' +
+      '<g fill="' + main + '" stroke="' + detail + '" stroke-width="2">' +
+      '<ellipse cx="57" cy="49" rx="13" ry="9" transform="rotate(-24 57 49)"/>' +
+      '<ellipse cx="88" cy="72" rx="12" ry="8" transform="rotate(18 88 72)"/>' +
+      '<ellipse cx="119" cy="48" rx="14" ry="9" transform="rotate(-18 119 48)"/>' +
+      '<ellipse cx="132" cy="69" rx="10" ry="7" transform="rotate(22 132 69)"/>' +
+      '<ellipse cx="72" cy="80" rx="9" ry="6" transform="rotate(-15 72 80)"/></g>' +
+      '<path d="M35 59 Q55 20 90 35 T145 54" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5"/>' +
+      '<text x="90" y="105" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#35433c" text-anchor="middle">' +
+      safeLabel + '</text></svg>';
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  };
+
+  const assignMissingAsset = (item, category, menuGroup) => {
+    const n = normalized(item.name);
+    const hasMenuImage = category.itemImages && category.itemImages[item.name];
+    if (menuGroup === "veggies" && n === "greens") {
+      item.src = IMG["greens.webp"];
+      return;
+    }
+    if (menuGroup === "beans" || menuGroup === "addons" || n.includes("hummus") || n.includes("mashed potato")) {
+      item.src = hasMenuImage || illustration(item.name);
+    }
+  };
+
+  const originalBottle = bottle;
+  bottle = function (item) {
+    if (!item || !item.genericBottle) return originalBottle(item);
+    const label = String(item.apiName || item.name || "Dressing").replace(/[&<>"]/g, "");
+    return '<div class="bot qo-generic-bottle" style="--qo-bottle:' + (item.c || "#c65b36") +
+      ';--qo-bottle-light:' + (item.h || "#f2b17b") + '">' +
+      '<div class="qo-bottle-cap"></div><div class="qo-bottle-neck"></div><div class="qo-bottle-body">' +
+      '<div class="qo-bottle-label"><b>UNDERGROUND</b><span>' + label.toUpperCase() + '</span></div></div></div>';
+  };
+
+  const originalPicks = picks;
+  picks = function () {
+    originalPicks();
+    const renderExtra = (items, selector, offset) => {
+      const one = (item, index) => {
+        const visual = '<div class="heap pan"><div class="well fsrc" style="background-image:url(&quot;' + item.src + '&quot;)"></div></div>';
+        const dot = '<b><img src="' + item.src + '" alt=""></b>';
+        return '<button class="pick" data-id="' + item.id + '" style="--d:' +
+          (0.15 + (index + offset) * 0.05).toFixed(2) + 's" aria-pressed="false">' +
+          visual + '<span class="pill">' + dot + item.name + '</span></button>';
+      };
+      const row = document.querySelector(selector);
+      if (row) row.innerHTML = (items || []).map(one).join("");
+    };
+    renderExtra(M.beans, "#beans .row", 2);
+    renderExtra(M.addons, "#addons .row", 4);
+    qoAddScoopControls();
+  };
+
+  const originalRebuildMenu = qoRebuildMenu;
+  qoRebuildMenu = function (categories) {
+    if (!Array.isArray(categories) || !categories.length) return originalRebuildMenu(categories);
+    const find = pattern => categories.find(category => pattern.test(categoryKey(category))) || null;
+    const base = find(/\bbase\b|foundation/);
+    const protein = find(/\bprotein\b|filling/);
+    const beans = find(/\bbeans?\b|pulses?/);
+    const veggies = categories.find(category => category.selectionMode === "VEGETABLE_MIX" ||
+      /\bveggies?\b|vegetables?/.test(categoryKey(category))) || null;
+    const dressing = find(/\bdressing\b|\bsauces?\b/);
+    const addons = find(/add\s*ons?|extras?/) || find(/\btoppings?\b/);
+    const used = new Set();
+    const make = (category, menuGroup, renderCategory) => category
+      ? (category.items || []).map((name, index) => {
+          const item = qoItem(renderCategory, category, String(name), index, used);
+          item.menuGroup = menuGroup;
+          assignMissingAsset(item, category, menuGroup);
+          if (menuGroup === "dressing" && /^(paprika|garlic)$/i.test(String(name))) {
+            item.genericBottle = true;
+            item.c = /paprika/i.test(String(name)) ? "#b84b2f" : "#e3d8ba";
+            item.h = /paprika/i.test(String(name)) ? "#ec9b63" : "#fff5d9";
+            item.src = category.itemImages && category.itemImages[name] || illustration(name);
+            const texture = /paprika/i.test(String(name)) ? SAUCETEX.chipotle : SAUCETEX.hung;
+            if (texture) SAUCETEX[item.id] = texture;
+            if (SAUCEIMG) SAUCEIMG[item.id] = SAUCEIMG[/paprika/i.test(String(name)) ? "chipotle" : "hung"];
+          }
+          return item;
+        })
+      : [];
+    const groups = {
+      base: make(base, "base", "base"),
+      fill: make(protein, "protein", "fill"),
+      sauce: make(dressing, "dressing", "sauce"),
+      top: make(veggies, "veggies", "top"),
+      beans: make(beans, "beans", "top"),
+      addons: make(addons, "addons", "top")
+    };
+
+    for (const key of ["base", "fill", "sauce", "top"]) M[key].splice(0, M[key].length, ...groups[key]);
+    M.beans = groups.beans;
+    M.addons = groups.addons;
+    Object.keys(ALL).forEach(id => delete ALL[id]);
+    for (const key of ["base", "fill", "sauce", "top", "beans", "addons"]) {
+      for (const item of M[key]) {
+        item.cat = key === "beans" || key === "addons" ? "top" : key;
+        item.src = item.src || IMG[(item.img || item.id) + ".webp"] || illustration(item.name);
+        ALL[item.id] = item;
+        if (item.apiCategoryId) PRICE[item.id] = item.apiPrice;
+      }
+    }
+    Object.keys(PRICE).forEach(id => { if (!ALL[id]) delete PRICE[id]; });
+    LIM.top = Math.max(8, Number(veggies && veggies.maxSelections || 3) +
+      Number(beans && beans.maxSelections || 2) + Number(addons && addons.maxSelections || 3));
+    S = { base: null, fill: [], sauce: [], top: [], scoops: {} };
+    hist.length = 0;
+    picks();
+    fit();
+    render();
+    Object.values(ALL).forEach(item => {
+      const image = new Image();
+      image.onload = () => { ASP[item.id] = image.naturalHeight / image.naturalWidth; };
+      image.src = item.src;
+    });
+    qoReportHeight();
+  };
+
+  const responsiveStyle = document.createElement("style");
+  responsiveStyle.id = "quick-order-six-category-responsive";
+  responsiveStyle.textContent = [
+    ".land #bases .row,.land #fills .row{max-height:590px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:8px 5px 12px}",
+    ".land #tops,.land #beans,.land #addons{position:absolute;left:1240px;width:330px;display:flex;flex-direction:column;align-items:center;gap:8px}",
+    ".land #tops{top:84px}.land #beans{top:330px}.land #addons{top:575px}",
+    ".land #tops .row,.land #beans .row,.land #addons .row{display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;width:100%;max-height:172px;overflow-x:auto;overflow-y:hidden;gap:10px;padding:10px 4px 12px;overscroll-behavior-x:contain;scrollbar-width:thin}",
+    ".land #tops .pick-option,.land #beans .pick-option,.land #addons .pick-option{flex:0 0 132px;width:132px;max-width:132px}",
+    ".land #tops .pan,.land #beans .pan,.land #addons .pan{width:124px;height:82px}",
+    ".land #tops .tub,.land #beans .tub,.land #addons .tub{width:120px;height:124px}",
+    ".land #tops .pill,.land #beans .pill,.land #addons .pill{max-width:132px;white-space:normal;justify-content:center;text-align:center}",
+    ".land #beans .sec-h,.land #addons .sec-h{margin-top:0}",
+    ".land #bar{max-width:calc(1600px - 650px)}",
+    ".qo-generic-bottle{width:62px;height:168px;position:relative;filter:drop-shadow(0 12px 8px #0005)}",
+    ".qo-bottle-cap{position:absolute;left:39%;top:0;width:22%;height:15%;border-radius:5px 5px 2px 2px;background:#178b5e}",
+    ".qo-bottle-neck{position:absolute;left:33%;top:12%;width:34%;height:19%;border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,var(--qo-bottle),var(--qo-bottle-light),var(--qo-bottle))}",
+    ".qo-bottle-body{position:absolute;left:8%;right:8%;top:27%;bottom:3%;border-radius:12px 12px 15px 15px;background:linear-gradient(90deg,var(--qo-bottle),var(--qo-bottle-light) 45%,var(--qo-bottle))}",
+    ".qo-bottle-label{position:absolute;left:4%;right:4%;top:25%;height:45%;background:#fff5e7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;color:#183c2d}",
+    ".qo-bottle-label b{font-size:5px;letter-spacing:.2px}.qo-bottle-label span{font-family:Arial,sans-serif;font-size:7px;line-height:1.1;font-weight:900}",
+    ".port #beans,.port #addons{position:relative;left:auto;top:auto;width:100%;order:7;display:flex;flex-direction:column;align-items:stretch}",
+    ".port #addons{order:8}",
+    ".port #beans .row,.port #addons .row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 2px 14px;align-items:flex-end}",
+    ".port #beans .pick-option,.port #addons .pick-option,.port #tops .pick-option{flex:0 0 132px;width:132px;max-width:132px;scroll-snap-align:start}",
+    ".port #tops .pan,.port #beans .pan,.port #addons .pan{width:132px;height:88px}",
+    ".port #tops .tub,.port #beans .tub,.port #addons .tub{width:118px;height:122px}",
+    "@media(max-width:520px){.port #beans .pick-option,.port #addons .pick-option,.port #tops .pick-option{flex-basis:124px;width:124px;max-width:124px}}"
+  ].join("\n");
+  document.head.appendChild(responsiveStyle);
+
+  const originalFit = fit;
+  fit = function () { originalFit(); qoReportHeight(); };
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", () => fit(), { passive:true });
+  const observer = new ResizeObserver(() => {
+    if (window.__qoHeightFrame) cancelAnimationFrame(window.__qoHeightFrame);
+    window.__qoHeightFrame = requestAnimationFrame(() => qoReportHeight());
+  });
+  observer.observe(document.documentElement);
+  observer.observe(document.body);
+})();

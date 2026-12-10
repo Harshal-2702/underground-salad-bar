@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/preview-menu",
-      "destination": "https://usb-api.onrender.com/menu"
+      "destination": "/quick-order-preview-menu.json"
     },
     {
       "source": "/quick-order",
