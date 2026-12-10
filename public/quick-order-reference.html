@@ -22,10 +22,6 @@
   ["const isSub=()=>S.base==='sub';","const isSub=()=>Boolean(ALL[S.base]?.isRoll);"],
   ["if(it.id==='sub'){render();settle($('#roll'))}","if(it.isRoll){render();settle($('#roll'))}"],
   [
-   "const bowlKey=(b,f,t=S.top)=>{if(!b)return'none';if(!(f&&f.length&&BOWLIMG[b+'_'+f[0]]))return b;const k=b+'_'+f[0],g=topTag(t);return g&&BOWLIMG[k+'_'+g]?k+'_'+g:k};",
-   "const bowlKey=(b,f)=>{if(!b)return'none';return f&&f.length&&BOWLIMG[b+'_'+f[0]]?b+'_'+f[0]:b};"
-  ],
-  [
    "const h=port?Math.max(window.innerHeight,document.documentElement.scrollHeight,document.body.scrollHeight):window.innerHeight;",
    "const h=port?Math.max(window.innerHeight,document.getElementById('stage')?.scrollHeight||0):window.innerHeight;"
   ],
