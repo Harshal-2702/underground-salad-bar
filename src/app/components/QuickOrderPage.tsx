@@ -233,7 +233,7 @@ export function QuickOrderPage() {
         return;
       }
       if (data.type === "USB_QUICK_ORDER_HEIGHT" && Number.isFinite(data.height)) {
-        const height = Math.max(680, Math.min(4200, Math.round(data.height as number)));
+        const height = Math.max(1, Math.round(window.innerHeight));
         if (builderFrame.current && Math.abs(builderFrame.current.clientHeight - height) > 8) builderFrame.current.style.height = height + "px";
         return;
       }
@@ -261,23 +261,10 @@ export function QuickOrderPage() {
     const syncBuilderViewport = () => {
       const currentFrame = builderFrame.current;
       if (!currentFrame) return;
-      const viewportWidth = window.innerWidth;
-      const viewportHeight = window.innerHeight;
-      const isWide = viewportWidth >= 900 && viewportWidth / Math.max(1, viewportHeight) > 1.12;
-
-      if (isWide) {
-        // Landscape builder is designed to fit exactly within the browser height.
-        currentFrame.style.height = viewportHeight + "px";
-      } else {
-        // Keep the full flowing portrait menu scrollable inside the page.
-        let contentHeight = 0;
-        try {
-          contentHeight = currentFrame.contentDocument?.documentElement?.scrollHeight ?? 0;
-        } catch {
-          contentHeight = 0;
-        }
-        currentFrame.style.height = Math.max(viewportHeight, Math.min(4200, contentHeight)) + "px";
-      }
+      const viewportHeight = Math.max(1, window.innerHeight);
+      // Keep the builder frame at the visible viewport height. The builder's own
+      // portrait content scrolls inside the frame, keeping its fixed footer anchored.
+      currentFrame.style.height = viewportHeight + "px";
 
       currentFrame.contentWindow?.postMessage(
         { type: "USB_QUICK_ORDER_VIEWPORT" },
@@ -508,7 +495,7 @@ export function QuickOrderPage() {
             title="Underground Build Your Bowl"
             src="/quick-order-clean-rebuild.html"
             className="qo-reference-builder-frame"
-            scrolling="no"
+            scrolling="yes"
           />
         )}
 
