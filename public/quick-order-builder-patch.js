@@ -263,6 +263,55 @@
     return result;
   };
 
+  /* A second distinct base is stored separately so the original bowl artwork stays untouched. */
+  const originalBaseAct = act;
+  act = async function (button, from, dropStart) {
+    const item = ALL[button && button.dataset && button.dataset.id];
+    if (item && item.cat === "base" && S.base) {
+      if (item.id === S.base || item.id === S.baseSecondary) {
+        if (S.baseSecondary) {
+          toast("Your two bases are already set to half a scoop each. Use the minus control to remove one.");
+          return;
+        }
+        return originalBaseAct(button, from, dropStart);
+      }
+      if (!S.baseSecondary) {
+        hist.push(JSON.stringify(S));
+        S.baseSecondary = item.id;
+        S.scoops[S.base] = 0.5;
+        S.scoops[item.id] = 0.5;
+        render();
+        cap(ALL[S.base].name + " + " + item.name + " · ½ scoop each.");
+        return;
+      }
+      toast("Choose up to 2 bases per bowl.");
+      return;
+    }
+    return originalBaseAct(button, from, dropStart);
+  };
+
+  const originalBaseAdjustScoop = adjustScoop;
+  adjustScoop = function (id, delta) {
+    if (S.baseSecondary && (id === S.base || id === S.baseSecondary)) {
+      if (delta > 0) {
+        toast("Your two bases are set to half a scoop each. Remove one base to change the selection.");
+        return;
+      }
+      if (delta < 0) {
+        hist.push(JSON.stringify(S));
+        const removedId = id;
+        if (removedId === S.base) S.base = S.baseSecondary;
+        S.baseSecondary = null;
+        delete S.scoops[removedId];
+        S.scoops[S.base] = 1;
+        render();
+        cap(ALL[removedId].name + " removed. " + ALL[S.base].name + " is now 1 scoop.");
+        return;
+      }
+    }
+    return originalBaseAdjustScoop(id, delta);
+  };
+
   /* Keep the ticket compact: mixed vegetables/beans are one combined scoop line. */
   const originalRender = render;
   render = function (hide) {
@@ -276,6 +325,7 @@
     };
     const rows = [];
     if (S.base) rows.push(ticketLine(S.base, ALL[S.base].name));
+    if (S.baseSecondary) rows.push(ticketLine(S.baseSecondary, ALL[S.baseSecondary].name));
     S.fill.forEach(id => rows.push(ticketLine(id, nm(ALL[id]))));
     S.sauce.forEach(id => rows.push(ticketLine(id, ALL[id].name + " dressing")));
 
@@ -304,12 +354,59 @@
       ? rows.map(row => "<li>" + esc(row) + "</li>").join("")
       : '<li style="opacity:.6">Fresh ingredients.<br>Built by you.</li>';
 
-    const selectedIds = [...(S.base ? [S.base] : []), ...S.fill, ...S.sauce, ...S.top];
+    const selectedIds = [...(S.base ? [S.base] : []), ...(S.baseSecondary ? [S.baseSecondary] : []), ...S.fill, ...S.sauce, ...S.top];
     const totalScoops = selectedIds.reduce((sum, id) =>
       sum + Number(S.scoops && S.scoops[id] || 1), 0);
+    document.querySelectorAll(".pick").forEach(pick => {
+      const id = pick.dataset.id;
+      const selected = id === S.base || id === S.baseSecondary ||
+        S.fill.includes(id) || S.sauce.includes(id) || S.top.includes(id);
+      pick.classList.toggle("sel", selected);
+      pick.setAttribute("aria-pressed", String(selected));
+    });
     const count = document.querySelector("#count");
     if (count) count.textContent = rows.length + " picks · " + money(totalScoops) +
       " scoop" + (totalScoops === 1 ? "" : "s");
+  };
+
+  const originalSelectedItems = qoSelectedItems;
+  qoSelectedItems = function () {
+    const items = originalSelectedItems();
+    if (S.baseSecondary && ALL[S.baseSecondary]) {
+      const secondary = ALL[S.baseSecondary];
+      const entry = {
+        name: secondary.apiName,
+        category: secondary.apiCategoryId,
+        scoops: Number(S.scoops && S.scoops[S.baseSecondary] || 0.5)
+      };
+      const primaryIndex = items.findIndex(item =>
+        item.category === "base" && item.name === ALL[S.base]?.apiName
+      );
+      items.splice(primaryIndex >= 0 ? primaryIndex + 1 : 0, 0, entry);
+    }
+    return items;
+  };
+
+  const originalLoadSelections = qoLoadSelections;
+  qoLoadSelections = function (items) {
+    const rows = Array.isArray(items) ? items : [];
+    const baseRows = rows.filter(item => item && item.category === "base");
+    if (baseRows.length > 2) return;
+    const nonBaseRows = rows.filter(item => !item || item.category !== "base");
+    originalLoadSelections([...nonBaseRows, ...baseRows.slice(0, 1)]);
+    if (baseRows.length === 2) {
+      const secondary = baseRows[1];
+      const match = Object.values(ALL).find(item =>
+        item.apiCategoryId === secondary.category && item.apiName === secondary.name && item.cat === "base"
+      );
+      if (match && S.base && match.id !== S.base) {
+        S.baseSecondary = match.id;
+        S.scoops[S.base] = 0.5;
+        S.scoops[match.id] = 0.5;
+        render();
+        qoReportHeight();
+      }
+    }
   };
 
   const responsiveStyle = document.createElement("style");

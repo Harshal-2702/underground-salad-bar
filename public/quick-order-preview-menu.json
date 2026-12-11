@@ -7,7 +7,7 @@
       "pricePerScoop": 0,
       "pricingMode": "ITEM_SCOOP",
       "selectionMode": "STANDARD",
-      "maxSelections": 1,
+      "maxSelections": 2,
       "items": [
         "Rice",
         "Brown Rice",

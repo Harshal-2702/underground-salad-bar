@@ -208,7 +208,8 @@ export function QuickOrderPage() {
       } else if (!category.items.includes(raw.name) || raw.veggieSelection !== undefined) {
         return null;
       }
-      if (category.selectionMode === "HALF_SCOOP_PAIR" ? !Number.isInteger(raw.scoops * 2) : !Number.isInteger(raw.scoops)) return null;
+      const isHalfBase = category.id === "base" && raw.scoops === 0.5;
+      if (category.selectionMode === "HALF_SCOOP_PAIR" ? !Number.isInteger(raw.scoops * 2) : (!Number.isInteger(raw.scoops) && !isHalfBase)) return null;
       const price = unitPriceFor(category.id, raw.name);
       items.push({
         id: makeId("item"), name: raw.name, category: category.id, price, scoops: raw.scoops,
@@ -219,7 +220,14 @@ export function QuickOrderPage() {
     const proteinItems = items.filter((item) => item.category === "protein");
     const dressingItems = items.filter((item) => item.category === "dressing");
     const proteinScoops = proteinItems.reduce((sum, item) => sum + item.scoops, 0);
-    if (baseItems.length > 1 || proteinItems.length > 2 || proteinScoops > 2 ||
+    const validBaseSelection = baseItems.length <= 2 && (
+      baseItems.length === 0 ||
+      (baseItems.length === 1 && Number.isInteger(baseItems[0].scoops)) ||
+      (baseItems.length === 2 &&
+        baseItems[0].name !== baseItems[1].name &&
+        baseItems.every((item) => item.scoops === 0.5))
+    );
+    if (!validBaseSelection || proteinItems.length > 2 || proteinScoops > 2 ||
         dressingItems.some((item) => item.scoops !== 1)) return null;
 
     for (const category of categories) {
@@ -480,8 +488,11 @@ export function QuickOrderPage() {
   const summarizeBowl = (items: BowlItem[]) => {
     const lines: string[] = [];
     const paired = new Map<string, BowlItem[]>();
+    const baseItems = items.filter((item) => item.category === "base");
     for (const item of items) {
-      if (item.category === "veggies" || item.category === "beans") {
+      if (item.category === "base" && baseItems.length === 2) {
+        lines.push(item.name + " × 0.5");
+      } else if (item.category === "veggies" || item.category === "beans") {
         const group = paired.get(item.category) ?? [];
         group.push(item);
         paired.set(item.category, group);
