@@ -211,9 +211,49 @@
   /* Enforce the requested category rules without changing the authored animations. */
   LIM.sauce = 5;
 
+  /* Base mix: allow two bases, splitting one base scoop into half portions. */
   const originalAdjustScoop = adjustScoop;
   adjustScoop = function (id, delta) {
     const item = ALL[id];
+    if (item && item.cat === "base") {
+      const primary = S.base === id;
+      const secondary = S.baseSecondary === id;
+      if (!primary && !secondary) return;
+
+      const paired = Boolean(S.base && S.baseSecondary);
+      const current = Number(S.scoops && S.scoops[id] != null ? S.scoops[id] : 1);
+
+      // At the minimum half scoop, minus removes this base and restores the
+      // shared half to the remaining base.
+      if (paired && delta < 0 && current <= 0.5) {
+        hist.push(JSON.stringify(S));
+        const otherId = primary ? S.baseSecondary : S.base;
+        const otherScoops = Number(S.scoops && S.scoops[otherId] != null ? S.scoops[otherId] : 0.5);
+        if (primary) S.base = otherId;
+        delete S.baseSecondary;
+        delete S.scoops[id];
+        S.scoops[otherId] = Math.min(20, otherScoops + 0.5);
+        render();
+        cap(nm(ALL[otherId]) + " · " + S.scoops[otherId] + " scoops.");
+        return;
+      }
+
+      const minimum = paired ? 0.5 : 0;
+      const next = Math.max(minimum, Math.min(20, current + delta));
+      if (next === current) return;
+      hist.push(JSON.stringify(S));
+      if (!paired && next === 0) {
+        S.base = null;
+        delete S.baseSecondary;
+        delete S.scoops[id];
+      } else {
+        S.scoops[id] = next;
+      }
+      render();
+      cap(next === 0 ? nm(item) + " removed." : nm(item) + " · " + next + " scoops.");
+      return;
+    }
+
     if (item && item.cat === "fill" && delta > 0) {
       const currentProteinScoops = S.fill.reduce((sum, selectedId) =>
         sum + Number(S.scoops && S.scoops[selectedId] || 1), 0);
@@ -228,6 +268,33 @@
   const originalAct = act;
   act = async function (button, from, dropStart) {
     const item = ALL[button && button.dataset && button.dataset.id];
+
+    if (item && item.cat === "base") {
+      const alreadySelected = S.base === item.id || S.baseSecondary === item.id;
+      if (alreadySelected) {
+        adjustScoop(item.id, 1);
+        return;
+      }
+      if (S.base && S.baseSecondary) {
+        toast("Choose up to 2 bases.");
+        return;
+      }
+      if (S.base) {
+        const firstBaseId = S.base;
+        const firstBaseScoops = Number(S.scoops && S.scoops[firstBaseId] || 1);
+        const result = await originalAct(button, from, dropStart);
+        if (S.base === item.id) {
+          S.base = firstBaseId;
+          S.baseSecondary = item.id;
+          S.scoops[firstBaseId] = Math.max(0.5, firstBaseScoops - 0.5);
+          S.scoops[item.id] = 0.5;
+          render();
+          cap(ALL[firstBaseId].name + " + " + item.name + " · ½ scoop each.");
+        }
+        return result;
+      }
+    }
+
     if (item && item.cat === "fill") {
       const currentProteinScoops = S.fill.reduce((sum, selectedId) =>
         sum + Number(S.scoops && S.scoops[selectedId] || 1), 0);
@@ -248,11 +315,9 @@
 
     const result = await originalAct(button, from, dropStart);
 
-    // One selected vegetable/bean is one full scoop. Selecting a second distinct
-    // item automatically changes both to half scoops, keeping one combined scoop.
-    if (item && item.apiSelectionMode === "HALF_SCOOP_PAIR") {
-      const group = (item.cat === "top" ? S.top : S[item.cat] || [])
-        .filter(id => ALL[id] && ALL[id].apiCategoryId === item.apiCategoryId);
+    // Existing half-scoop vegetable and bean behavior remains unchanged.
+    if (item && item.apiSelectionMode === "HALF_SCOOP_PAIR" && item.cat === "top") {
+      const group = S.top.filter(id => ALL[id] && ALL[id].apiCategoryId === item.apiCategoryId);
       if (group.length === 2) {
         group.forEach(id => { S.scoops[id] = 0.5; });
       } else if (group.length === 1) {
@@ -263,11 +328,56 @@
     return result;
   };
 
-  /* Keep the ticket compact: mixed vegetables/beans are one combined scoop line. */
+  /* Add the second base to the existing builder payload and restore it on edits. */
+  const originalSelectedItems = qoSelectedItems;
+  qoSelectedItems = function () {
+    const result = originalSelectedItems();
+    if (S.baseSecondary) {
+      const item = ALL[S.baseSecondary];
+      if (item && item.apiCategoryId) {
+        result.splice(S.base ? 1 : 0, 0, {
+          name: item.apiName,
+          category: item.apiCategoryId,
+          scoops: Number(S.scoops && S.scoops[S.baseSecondary] || 0.5)
+        });
+      }
+    }
+    return result;
+  };
+
+  const originalLoadSelections = qoLoadSelections;
+  qoLoadSelections = function (items) {
+    const baseEntries = (Array.isArray(items) ? items : [])
+      .filter(entry => entry && entry.category === "base").slice(0, 2);
+    const nonBaseEntries = (Array.isArray(items) ? items : [])
+      .filter(entry => !entry || entry.category !== "base");
+    originalLoadSelections(nonBaseEntries);
+    baseEntries.forEach((entry, index) => {
+      const item = Object.values(ALL).find(candidate =>
+        candidate.apiCategoryId === entry.category && candidate.apiName === entry.name);
+      if (!item) return;
+      if (index === 0 || !S.base) {
+        S.base = item.id;
+      } else {
+        S.baseSecondary = item.id;
+      }
+      S.scoops[item.id] = Number(entry.scoops || (index === 1 ? 0.5 : 1));
+    });
+    render();
+    qoReportHeight();
+  };
+
+  /* Ticket: show both base portions and the total base scoops on one line. */
   const originalRender = render;
   render = function (hide) {
     originalRender(hide);
     const money = value => Number.isInteger(value) ? String(value) : value.toFixed(1);
+    const baseScoops = value => {
+      if (value === 0.5) return "½";
+      if (Number.isInteger(value)) return String(value);
+      if (Number.isInteger(value - 0.5)) return "½ + " + String(value - 0.5);
+      return money(value);
+    };
     const ticketLine = (id, label) => {
       const item = ALL[id];
       const scoops = Number(S.scoops && S.scoops[id] || 1);
@@ -275,7 +385,18 @@
       return label + " × " + money(scoops) + " — ₹" + money(unit * scoops);
     };
     const rows = [];
-    if (S.base) rows.push(ticketLine(S.base, ALL[S.base].name));
+    const baseIds = [S.base, S.baseSecondary].filter(Boolean);
+    if (baseIds.length === 2) {
+      const totalScoops = baseIds.reduce((sum, id) => sum + Number(S.scoops && S.scoops[id] || 0.5), 0);
+      const totalPrice = baseIds.reduce((sum, id) =>
+        sum + Number(ALL[id].apiPrice || 0) * Number(S.scoops && S.scoops[id] || 0.5), 0);
+      const parts = baseIds.map(id =>
+        ALL[id].name + " × " + baseScoops(Number(S.scoops && S.scoops[id] || 0.5)) + " scoop");
+      rows.push("Base: " + parts.join(", ") + " (" + money(totalScoops) +
+        " scoops total) — ₹" + money(totalPrice));
+    } else if (S.base) {
+      rows.push(ticketLine(S.base, ALL[S.base].name));
+    }
     S.fill.forEach(id => rows.push(ticketLine(id, nm(ALL[id]))));
     S.sauce.forEach(id => rows.push(ticketLine(id, ALL[id].name + " dressing")));
 
@@ -292,8 +413,8 @@
     for (const ids of paired.values()) {
       const names = ids.map(id => ALL[id].name);
       const totalScoops = ids.reduce((sum, id) => sum + Number(S.scoops && S.scoops[id] || 1), 0);
-      const totalPrice = ids.reduce((sum, id) => sum +
-        Number(ALL[id].apiPrice || 0) * Number(S.scoops && S.scoops[id] || 1), 0);
+      const totalPrice = ids.reduce((sum, id) =>
+        sum + Number(ALL[id].apiPrice || 0) * Number(S.scoops && S.scoops[id] || 1), 0);
       const label = ids.length === 2 && ids.every(id => Number(S.scoops && S.scoops[id] || 1) === 0.5)
         ? names.join(", ") + " (½ scoop each · 1 scoop total)"
         : names.join(", ") + " × " + money(totalScoops) + " scoop";
@@ -304,7 +425,32 @@
       ? rows.map(row => "<li>" + esc(row) + "</li>").join("")
       : '<li style="opacity:.6">Fresh ingredients.<br>Built by you.</li>';
 
-    const selectedIds = [...(S.base ? [S.base] : []), ...S.fill, ...S.sauce, ...S.top];
+    $$('.pick').forEach(button => {
+      const id = button.dataset.id;
+      const selected = S.base === id || S.baseSecondary === id ||
+        S.fill.includes(id) || S.sauce.includes(id) || S.top.includes(id);
+      button.classList.toggle("sel", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+
+    // Keep scoop controls in sync for the selected base(s) only.
+    // Other ingredient controls remain handled by the original builder render.
+    document.querySelectorAll("#bases .pick").forEach(button => {
+      const id = button.dataset.id;
+      const selected = id === S.base || id === S.baseSecondary;
+      button.classList.toggle("sel", selected);
+      button.setAttribute("aria-pressed", String(selected));
+      const controls = button.parentElement && button.parentElement.querySelector(".scoop-controls");
+      if (controls) {
+        controls.classList.toggle("visible", selected);
+        const value = controls.querySelector(".scoop-value");
+        const quantity = selected ? Number(S.scoops && S.scoops[id] != null ? S.scoops[id] : 1) : 0;
+        if (value) value.textContent = quantity === 0.5 ? "½" :
+          (Number.isInteger(quantity) ? String(quantity) : quantity.toFixed(1));
+      }
+    });
+
+    const selectedIds = [...baseIds, ...S.fill, ...S.sauce, ...S.top];
     const totalScoops = selectedIds.reduce((sum, id) =>
       sum + Number(S.scoops && S.scoops[id] || 1), 0);
     const count = document.querySelector("#count");

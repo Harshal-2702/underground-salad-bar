@@ -208,7 +208,10 @@ export function QuickOrderPage() {
       } else if (!category.items.includes(raw.name) || raw.veggieSelection !== undefined) {
         return null;
       }
-      if (category.selectionMode === "HALF_SCOOP_PAIR" ? !Number.isInteger(raw.scoops * 2) : !Number.isInteger(raw.scoops)) return null;
+      const allowsHalfBase = category.id === "base";
+      if (category.selectionMode === "HALF_SCOOP_PAIR" || allowsHalfBase
+        ? !Number.isInteger(raw.scoops * 2)
+        : !Number.isInteger(raw.scoops)) return null;
       const price = unitPriceFor(category.id, raw.name);
       items.push({
         id: makeId("item"), name: raw.name, category: category.id, price, scoops: raw.scoops,
@@ -219,7 +222,13 @@ export function QuickOrderPage() {
     const proteinItems = items.filter((item) => item.category === "protein");
     const dressingItems = items.filter((item) => item.category === "dressing");
     const proteinScoops = proteinItems.reduce((sum, item) => sum + item.scoops, 0);
-    if (baseItems.length > 1 || proteinItems.length > 2 || proteinScoops > 2 ||
+    const validBaseMix = baseItems.length <= 2 && (
+      baseItems.length === 0 ||
+      (baseItems.length === 1 && Number.isInteger(baseItems[0].scoops)) ||
+      (baseItems.length === 2 && baseItems.every((item) =>
+        item.scoops >= 0.5 && Number.isInteger(item.scoops - 0.5)))
+    );
+    if (!validBaseMix || proteinItems.length > 2 || proteinScoops > 2 ||
         dressingItems.some((item) => item.scoops !== 1)) return null;
 
     for (const category of categories) {
@@ -480,14 +489,29 @@ export function QuickOrderPage() {
   const summarizeBowl = (items: BowlItem[]) => {
     const lines: string[] = [];
     const paired = new Map<string, BowlItem[]>();
+    const bases = items.filter((item) => item.category === "base");
     for (const item of items) {
       if (item.category === "veggies" || item.category === "beans") {
         const group = paired.get(item.category) ?? [];
         group.push(item);
         paired.set(item.category, group);
-      } else {
+      } else if (item.category !== "base") {
         lines.push(item.name + (item.scoops !== 1 ? " × " + item.scoops : ""));
       }
+    }
+    const formatBaseScoops = (value: number) => {
+      if (value === 0.5) return "½";
+      if (Number.isInteger(value)) return String(value);
+      if (Number.isInteger(value - 0.5)) return "½ + " + String(value - 0.5);
+      return String(value);
+    };
+    if (bases.length === 1) {
+      lines.unshift(bases[0].name + (bases[0].scoops !== 1 ? " × " + formatBaseScoops(bases[0].scoops) : ""));
+    } else if (bases.length === 2) {
+      const total = bases.reduce((sum, item) => sum + item.scoops, 0);
+      lines.unshift("Base: " + bases.map((item) =>
+        item.name + " × " + formatBaseScoops(item.scoops)).join(", ") +
+        " (" + total + (total === 1 ? " scoop total)" : " scoops total)"));
     }
     for (const [category, group] of paired) {
       const names = group.map((item) => item.name).join(", ");
