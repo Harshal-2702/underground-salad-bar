@@ -56,8 +56,8 @@ function drizzle(i){const sub=isSub(),r=R1(131+i*7919),W=sub?508:460,H=sub?104:3
   return out}
 function render(hide){
   const sub=isSub(),sc=$('#scene');sc.classList.toggle('subm',sub);
-  const bin=$('#bin'),base=bin.querySelector('.base');const bb=S.base&&!sub?ALL[S.base]:null;
-  base.style.backgroundImage=bb?`url('${bb.src}')`:'none';base.style.backgroundColor=bb?({white:'#e9e3d6',brown:'#b48d60',pasta:'#8a5a2c',greens:'#6f8f2c'}[bb.id]||''):'';base.style.opacity=bb?1:0;bin.classList.toggle('has',!!bb);
+  const bin=$('#bin'),base=bin.querySelector('.base');const bb=S.base&&!sub?ALL[S.base]:null,bb2=S.baseSecond&&!sub?ALL[S.baseSecond]:null;
+  base.style.backgroundImage=bb2?`linear-gradient(90deg,transparent 49.5%,#fff8 49.5%,#fff8 50.5%,transparent 50.5%),url('${bb2.src}'),url('${bb.src}')`:bb?`url('${bb.src}')`:'none';base.style.backgroundSize=bb2?'100% 100%,50% 100%,50% 100%':'100% 100%';base.style.backgroundPosition=bb2?'center, right center, left center':'center';base.style.backgroundRepeat='no-repeat';base.style.backgroundColor=bb?({white:'#e9e3d6',brown:'#b48d60',pasta:'#8a5a2c',greens:'#6f8f2c'}[bb.id]||''):'';base.style.opacity=bb?1:0;bin.classList.toggle('has',!!bb);
   const K=sub?'':bowlKey(S.base,S.fill);
   if(!sub){if(!(hide&&K!==shownBase))shownBase=K;placeBowl($('#bowl'),shownBase)}
   const combo=!sub&&K.includes('_'),inPhoto=sub?[]:photoTops(K);
@@ -72,13 +72,13 @@ function render(hide){
   $$('#cups .dcup[data-new] .lvl').forEach(l=>l.style.transform='translateY(46px)');
   z.innerHTML='';
   sc.classList.toggle('side',S.top.includes('lettuce')&&hide!=='lettuce');
-  const rows=[];const ticketLine=(id,label)=>{const qty=Number(S.scoops?.[id]||1),unit=Number(ALL[id]?.apiPrice??PRICE[id]??0),total=unit*qty,qtyLabel=Number.isInteger(qty)?String(qty):qty.toFixed(1),amount=Number.isInteger(total)?String(total):total.toFixed(1);return label+' × '+qtyLabel+' — ₹'+amount};if(S.base)rows.push(ticketLine(S.base,ALL[S.base].name));S.fill.forEach(i=>rows.push(ticketLine(i,nm(ALL[i]))));S.sauce.forEach(i=>rows.push(ticketLine(i,ALL[i].name+' dressing')));S.top.forEach(i=>rows.push(ticketLine(i,i==='lettuce'?'Lettuce (side)':ALL[i].name)));
+  const rows=[];const ticketLine=(id,label)=>{const qty=Number(S.scoops?.[id]||1),unit=Number(ALL[id]?.apiPrice??PRICE[id]??0),total=unit*qty,qtyLabel=Number.isInteger(qty)?String(qty):qty.toFixed(1),amount=Number.isInteger(total)?String(total):total.toFixed(1);return label+' × '+qtyLabel+' — ₹'+amount};if(S.base&&S.baseSecond){const names=[ALL[S.base].name,ALL[S.baseSecond].name];const total=[S.base,S.baseSecond].reduce((sum,id)=>sum+Number(ALL[id]?.apiPrice??PRICE[id]??0)*0.5,0);rows.push(names.join(', ')+' (½ scoop each · 1 scoop total) — ₹'+(Number.isInteger(total)?total:total.toFixed(1)));}else if(S.base)rows.push(ticketLine(S.base,ALL[S.base].name));S.fill.forEach(i=>rows.push(ticketLine(i,nm(ALL[i]))));S.sauce.forEach(i=>rows.push(ticketLine(i,ALL[i].name+' dressing')));S.top.forEach(i=>rows.push(ticketLine(i,i==='lettuce'?'Lettuce (side)':ALL[i].name)));
   $('#clist').innerHTML=rows.length?rows.map(r=>`<li>${r}</li>`).join(''):'<li style="opacity:.6">Fresh ingredients.<br>Built by you.</li>';
-  $$('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});
+  $$('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.baseSecond===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});
   $$('.scoop-controls').forEach(el=>{const qty=Number(S.scoops?.[el.dataset.scoopControls]||0);el.classList.toggle('visible',qty>0);const value=el.querySelector('.scoop-value');if(value)value.textContent=Number.isInteger(qty)?String(qty):qty.toFixed(1)});
   const done=[!!S.base,S.fill.length>0,S.sauce.length>0,S.top.length>0],now=done.indexOf(false);
   $$('.step').forEach((e,i)=>{e.classList.toggle('done',done[i]);e.classList.toggle('now',i===now)});
-  const seenMixes=new Set();let scoopsTotal=0;[...(S.base?[S.base]:[]),...S.fill,...S.sauce,...S.top].forEach(id=>{const item=ALL[id];if(item?.apiSelectionMode==='VEGETABLE_MIX'){if(seenMixes.has(item.apiCategoryId))return;seenMixes.add(item.apiCategoryId)}scoopsTotal+=Number(S.scoops?.[id]||1)});$('#count').textContent=rows.length+' picks · '+scoopsTotal+' scoops';$('#pack').disabled=!(S.base&&S.fill.length);$('#place-order').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;
+  const seenMixes=new Set();let scoopsTotal=0;[...(S.base?[S.base]:[]),...(S.baseSecond?[S.baseSecond]:[]),...S.fill,...S.sauce,...S.top].forEach(id=>{const item=ALL[id];if(item?.apiSelectionMode==='VEGETABLE_MIX'){if(seenMixes.has(item.apiCategoryId))return;seenMixes.add(item.apiCategoryId)}scoopsTotal+=Number(S.scoops?.[id]||1)});$('#count').textContent=rows.length+' picks · '+scoopsTotal+' scoops';$('#pack').disabled=!(S.base&&S.fill.length);$('#place-order').disabled=!(S.base&&S.fill.length);$('#undo').disabled=!hist.length;
 }
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2000)};
 const cap=m=>{$('#caption span').textContent=m};
@@ -171,7 +171,7 @@ async function squeeze(it,btn,start){
 function qoAddScoopControls(){
   $$('.pick').forEach(p=>{
     const id=p.dataset.id,item=ALL[id];
-    if(!item||item.cat==='sauce'||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM'||p.parentElement?.classList.contains('pick-option'))return;
+    if(!item||item.cat==='base'||item.cat==='sauce'||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM'||p.parentElement?.classList.contains('pick-option'))return;
     const wrap=document.createElement('div');
     wrap.className='pick-option';
     p.parentNode.insertBefore(wrap,p);
@@ -191,7 +191,7 @@ function qoAddScoopControls(){
   });
 }
 function adjustScoop(id,delta){
- const item=ALL[id];if(!item||item.cat==='sauce'||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM')return;
+ const item=ALL[id];if(!item||item.cat==='base'||item.cat==='sauce'||item.apiSelectionMode==='HALF_SCOOP_PAIR'||item.apiSelectionMode==='FIXED_ITEM')return;
  const groupIds=item.apiSelectionMode==='VEGETABLE_MIX'?S.top.filter(value=>ALL[value]?.apiCategoryId===item.apiCategoryId&&ALL[value]?.apiSelectionMode==='VEGETABLE_MIX'):[id];
  if(!groupIds.length)return;
  const current=Number(S.scoops?.[id]||1),next=Math.max(0,Math.min(20,current+delta));
@@ -199,7 +199,7 @@ function adjustScoop(id,delta){
  hist.push(JSON.stringify(S));
  if(next===0){
   groupIds.forEach(value=>{S.top=S.top.filter(currentId=>currentId!==value);delete S.scoops[value]});
-  if(item.cat==='base'&&S.base===id)S.base=null;
+  if(item.cat==='base'){if(S.base===id){S.base=S.baseSecond;S.baseSecond=null;if(S.base)S.scoops[S.base]=1;}else if(S.baseSecond===id)S.baseSecond=null;}
   else if(item.apiSelectionMode!=='VEGETABLE_MIX')S[item.cat]=S[item.cat].filter(value=>value!==id);
   if(item.cat==='fill')qoUpdatePairScoops(item.apiCategoryId);
  }else groupIds.forEach(value=>{S.scoops[value]=next});
@@ -213,14 +213,14 @@ async function act(btn,from,dropStart){
  if(busy)return;const it=ALL[btn.dataset.id],c=it?.cat;if(!it)return;
  if(!it.apiCategoryId){toast('This option is not on the current live menu.');return}
  const snap=JSON.stringify(S);
- if(c==='base'&&S.base===it.id){adjustScoop(it.id,1);return}
+ if(c==='base'&&(S.base===it.id||S.baseSecond===it.id)){const snap=JSON.stringify(S);hist.push(snap);if(S.base===it.id){S.base=S.baseSecond;S.baseSecond=null;if(S.base)S.scoops[S.base]=1;}else S.baseSecond=null;delete S.scoops[it.id];render();cap(it.name+' removed.');return}
  if(c!=='base'&&S[c].includes(it.id)){if(c!=='sauce'&&it.apiSelectionMode!=='HALF_SCOOP_PAIR'&&it.apiSelectionMode!=='FIXED_ITEM'){adjustScoop(it.id,1);return}hist.push(snap);S[c]=S[c].filter(i=>i!==it.id);delete S.scoops[it.id];if(c==='fill')qoUpdatePairScoops(it.apiCategoryId);render();cap(nm(it)+' removed.');return}
  const n=c==='base'?0:S[c].filter(id=>ALL[id]?.apiCategoryId===it.apiCategoryId).length;
  const lim=it.apiMaxSelections==null?LIM[c]:Math.min(LIM[c],it.apiMaxSelections);
  if(c!=='base'&&(S[c].length>=LIM[c]||n>=lim)){toast(c==='fill'?'Max 2 fillings. Tap one to take it out.':c==='sauce'?'Max 3 dressings. Tap one to take it out.':'Max 3 toppings. Tap one to take it out.');return}
  hist.push(snap);busy=true;const src=from||btn.querySelector('.fsrc,.bot').getBoundingClientRect();
  try{
-  if(c==='base'){S.base=it.id;S.scoops[it.id]=1;if(it.isRoll||it.id==='sub'){render();settle($('#roll'))}else await addHeap(it,src);cap(it.name+' added.')}
+  if(c==='base'){if(!S.base){S.base=it.id;S.scoops[it.id]=1;if(it.isRoll||it.id==='sub'){render();settle($('#roll'))}else await addHeap(it,src);cap(it.name+' added.')}else if(!S.baseSecond){S.baseSecond=it.id;S.scoops[S.base]=0.5;S.scoops[it.id]=0.5;await addHeap(it,src);cap(ALL[S.base].name+' + '+it.name+' · ½ scoop each.')}else{toast('Choose up to 2 bases.');return}}
   else if(c==='sauce'){S.sauce.push(it.id);S.scoops[it.id]=1;cap(it.name+' on the side.');await squeeze(it,btn,dropStart)}
   else{S[c].push(it.id);const mixMate=it.apiSelectionMode==='VEGETABLE_MIX'?S[c].find(id=>id!==it.id&&ALL[id]?.apiCategoryId===it.apiCategoryId&&ALL[id]?.apiSelectionMode==='VEGETABLE_MIX'):null;S.scoops[it.id]=mixMate?Number(S.scoops?.[mixMate]||1):1;if(c==='fill')qoUpdatePairScoops(it.apiCategoryId);await addHeap(it,src);cap(it.id==='lettuce'?'Lettuce packed on the side.':nm(it)+' added.')}
   if(!S.base&&c!=='base')toast('Don’t forget a base.');
@@ -250,7 +250,7 @@ $('#place-order').onclick=()=>{
  if(!items.length){toast('Select ingredients from the current live menu first.');return}
  if(window.parent!==window)window.parent.postMessage({type:'USB_QUICK_ORDER_PLACE_ORDER',items},window.location.origin);
  hist.length=0;
- S={base:null,fill:[],sauce:[],top:[],scoops:{}};
+ S={base:null,baseSecond:null,fill:[],sauce:[],top:[],scoops:{}};
  render();cap('Bowl added. Opening checkout...');toast('Bowl added. Opening checkout.');
 };
 /* order slip */
@@ -329,20 +329,20 @@ function qoUpdatePairScoops(categoryId){
 function qoSelectedItems(){
  const result=[];
  const add=id=>{const item=ALL[id];if(!item?.apiCategoryId||item.apiSelectionMode==='VEGETABLE_MIX')return;result.push({name:item.apiName,category:item.apiCategoryId,scoops:Number(S.scoops?.[id]||1)})};
- if(S.base)add(S.base);S.fill.forEach(add);S.sauce.forEach(add);
+ if(S.base)add(S.base);if(S.baseSecond)add(S.baseSecond);S.fill.forEach(add);S.sauce.forEach(add);
  const mixes=new Map();
  S.top.forEach(id=>{const item=ALL[id];if(!item?.apiCategoryId)return;if(item.apiSelectionMode==='VEGETABLE_MIX'){if(!mixes.has(item.apiCategoryId))mixes.set(item.apiCategoryId,{names:[],scoops:[]});const mix=mixes.get(item.apiCategoryId);mix.names.push(item.apiName);mix.scoops.push(Number(S.scoops?.[id]||1))}else add(id)});
  for(const [category,mix] of mixes.entries())result.push({name:'Veggie Scoop',category,scoops:Math.max(1,...mix.scoops),veggieSelection:mix.names});
  return result;
 }
 function qoLoadSelections(items){
- const next={base:null,fill:[],sauce:[],top:[],scoops:{}};
+ const next={base:null,baseSecond:null,fill:[],sauce:[],top:[],scoops:{}};
  (Array.isArray(items)?items:[]).forEach(entry=>{
   if(entry.name==='Veggie Scoop'&&Array.isArray(entry.veggieSelection)){entry.veggieSelection.forEach(name=>{const m=Object.values(ALL).find(x=>x.apiCategoryId===entry.category&&x.apiName===name);if(m&&m.cat==='top'){next.top.push(m.id);next.scoops[m.id]=Number(entry.scoops||1)}});return}
   const m=Object.values(ALL).find(x=>x.apiCategoryId===entry.category&&x.apiName===entry.name);if(!m)return;
-  if(m.cat==='base')next.base=m.id;else next[m.cat].push(m.id);next.scoops[m.id]=Number(entry.scoops||1);
+  if(m.cat==='base'){if(!next.base)next.base=m.id;else next.baseSecond=m.id;}else next[m.cat].push(m.id);next.scoops[m.id]=Number(entry.scoops||1);
  });
- S=next;hist.length=0;render();cap('Your saved bowl is ready to edit.');qoReportHeight();
+ if(next.base&&next.baseSecond){next.scoops[next.base]=0.5;next.scoops[next.baseSecond]=0.5;}S=next;hist.length=0;render();cap('Your saved bowl is ready to edit.');qoReportHeight();
 }
 window.addEventListener('message',event=>{
  if(event.origin!==window.location.origin||event.source!==window.parent)return;
