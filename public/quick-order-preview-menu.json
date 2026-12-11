@@ -6,8 +6,8 @@
       "subtitle": "Choose your bowl foundation",
       "pricePerScoop": 0,
       "pricingMode": "ITEM_SCOOP",
-      "selectionMode": "STANDARD",
-      "maxSelections": 1,
+      "selectionMode": "HALF_SCOOP_PAIR",
+      "maxSelections": 2,
       "items": [
         "Rice",
         "Brown Rice",
@@ -16,11 +16,11 @@
         "Wheat Pasta"
       ],
       "itemPrices": {
-        "Rice": 35,
+        "Rice": 45,
         "Brown Rice": 45,
-        "Wrap": 35,
-        "Sub": 40,
-        "Wheat Pasta": 80
+        "Wrap": 45,
+        "Sub": 45,
+        "Wheat Pasta": 45
       }
     },
     {
@@ -39,10 +39,11 @@
         "Roasted Paneer"
       ],
       "itemPrices": {
-        "Chipotle Chicken": 55,
-        "Chipotle Paneer": 55,
-        "Roasted Chicken": 40,
-        "Roasted Paneer": 40
+        "Chipotle Chicken": 60,
+        "Chipotle Paneer": 60,
+        "Soya": 60,
+        "Roasted Chicken": 60,
+        "Roasted Paneer": 60
       }
     },
     {
@@ -61,11 +62,11 @@
         "Hung Curd Garlic"
       ],
       "itemPrices": {
-        "Chipotle": 50,
-        "Pesto": 50,
-        "Makhani": 50,
-        "Paprika": 50,
-        "Hung Curd Garlic": 50
+        "Chipotle": 60,
+        "Pesto": 60,
+        "Makhani": 60,
+        "Paprika": 60,
+        "Hung Curd Garlic": 60
       }
     },
     {
@@ -84,7 +85,7 @@
       "itemPrices": {
         "Pickled": 40,
         "Greens": 40,
-        "Roasted": 50
+        "Roasted": 40
       }
     },
     {
@@ -100,8 +101,8 @@
         "Kidney Beans"
       ],
       "itemPrices": {
-        "Chickpeas": 20,
-        "Kidney Beans": 20
+        "Chickpeas": 25,
+        "Kidney Beans": 25
       }
     }
   ],
