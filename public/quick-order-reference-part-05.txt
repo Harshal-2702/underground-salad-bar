@@ -58,7 +58,8 @@ function render(hide){
   const sub=isSub(),sc=$('#scene');sc.classList.toggle('subm',sub);
   const bin=$('#bin'),base=bin.querySelector('.base');const bb=S.base&&!sub?ALL[S.base]:null,bb2=S.baseSecond&&!sub?ALL[S.baseSecond]:null;
   base.style.backgroundImage=bb2?`linear-gradient(90deg,transparent 49.5%,#fff8 49.5%,#fff8 50.5%,transparent 50.5%),url('${bb2.src}'),url('${bb.src}')`:bb?`url('${bb.src}')`:'none';base.style.backgroundSize=bb2?'100% 100%,50% 100%,50% 100%':'100% 100%';base.style.backgroundPosition=bb2?'center, right center, left center':'center';base.style.backgroundRepeat='no-repeat';base.style.backgroundColor=bb?({white:'#e9e3d6',brown:'#b48d60',pasta:'#8a5a2c',greens:'#6f8f2c'}[bb.id]||''):'';base.style.opacity=bb?1:0;bin.classList.toggle('has',!!bb);
-  const K=sub?'':bowlKey(S.base,S.fill);
+  const bowlBase=S.baseSecond&&ALL[S.base]?.isRoll?S.baseSecond:S.base;
+  const K=sub?'':bowlKey(bowlBase,S.fill);
   if(!sub){if(!(hide&&K!==shownBase))shownBase=K;placeBowl($('#bowl'),shownBase)}
   const combo=!sub&&K.includes('_'),inPhoto=sub?[]:photoTops(K);
   const items=[...(combo?S.fill.slice(1):S.fill),...S.top.filter(t=>t!=='lettuce'&&!inPhoto.includes(t))],lay=sub?SSEC(items.length):combo?(FRONT[items.length-1]||[]):(SEC[items.length-1]||[]);
@@ -98,12 +99,12 @@ async function addHeap(it,from){
   if(it.id==='lettuce'){el=$('#cupL');$('#scene').classList.add('side');el.style.opacity=0;to=el.getBoundingClientRect()}
   else if(it.cat==='base'){el=$('#bin .base');el.style.opacity=0;const r=$('#bin').getBoundingClientRect(),w=r.width*.58,h=w*(ASP[it.id]||.65);to={left:r.left+r.width/2-w/2,top:r.top+r.height*.5-h*.62,width:w,height:h}
     const f=flyer(`<img src="${it.src}" alt="">`,from);await arc(f,from,to);
-    const k2=bowlKey(it.id,S.fill),x=$('#bowlX');placeBowl(x,k2);
+    const bowlBase=S.baseSecond&&ALL[S.base]?.isRoll?S.baseSecond:S.base;const k2=bowlKey(bowlBase,S.fill),x=$('#bowlX');placeBowl(x,k2);
     if(!reduce){await x.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'}).finished}
     shownBase=k2;placeBowl($('#bowl'),k2);x.style.opacity=0;settle($('#bowl'));render();return}
   else if(!isSub()&&it.cat==='fill'&&S.base&&S.fill[0]===it.id&&BOWLIMG[S.base+'_'+it.id]){const r=$('#bin').getBoundingClientRect(),w=r.width*.5,h=w*(ASP[it.id]||.6);to={left:r.left+r.width/2-w/2,top:r.top+r.height*.36-h/2,width:w,height:h};
     const f=flyer(`<img src="${it.src}" alt="">`,from);await arc(f,from,to);
-    const k2=bowlKey(S.base,S.fill),x=$('#bowlX');placeBowl(x,k2);
+    const bowlBase=S.baseSecond&&ALL[S.base]?.isRoll?S.baseSecond:S.base;const k2=bowlKey(bowlBase,S.fill),x=$('#bowlX');placeBowl(x,k2);
     if(!reduce){await x.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'}).finished}
     shownBase=k2;placeBowl($('#bowl'),k2);x.style.opacity=0;settle($('#bowl'));render();return}
   else if(!isSub()&&it.cat==='top'&&photoTops(bowlKey(S.base,S.fill)).includes(it.id)){const r=$('#bin').getBoundingClientRect(),w=r.width*.36,h=w*(ASP[it.id]||.6),lx=it.id==='roast'?.3:.7;to={left:r.left+r.width*lx-w/2,top:r.top+r.height*.66-h/2,width:w,height:h};
