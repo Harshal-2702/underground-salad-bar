@@ -214,6 +214,44 @@
   const originalAdjustScoop = adjustScoop;
   adjustScoop = function (id, delta) {
     const item = ALL[id];
+    if (item && item.cat === "base") {
+      const isPrimary = S.base === id;
+      const isSecondary = S.baseSecondary === id;
+      if (!isPrimary && !isSecondary) return;
+      const paired = Boolean(S.baseSecondary);
+      const current = Number(S.scoops && S.scoops[id] != null
+        ? S.scoops[id] : (paired ? 0.5 : 1));
+
+      // Removing one half of a two-base mix restores the remaining base to one full scoop.
+      if (paired && delta < 0 && current <= 0.5) {
+        const otherId = isPrimary ? S.baseSecondary : S.base;
+        hist.push(JSON.stringify(S));
+        if (isPrimary) S.base = otherId;
+        delete S.baseSecondary;
+        delete S.scoops[id];
+        S.scoops[otherId] = 1;
+        render();
+        cap(ALL[otherId].name + " · 1 scoop. " + item.name + " removed.");
+        return;
+      }
+
+      const minimum = paired ? 0.5 : 0;
+      const next = Math.max(minimum, Math.min(20, current + delta));
+      if (next === current) return;
+      hist.push(JSON.stringify(S));
+      if (!paired && next === 0) {
+        S.base = null;
+        delete S.scoops[id];
+        delete S.baseSecondary;
+      } else {
+        S.scoops[id] = next;
+      }
+      render();
+      cap(next === 0 ? nm(item) + " removed." :
+        nm(item) + " · " + (Number.isInteger(next) ? String(next) : next.toFixed(1)) + " scoops.");
+      return;
+    }
+
     if (item && item.cat === "fill" && delta > 0) {
       const currentProteinScoops = S.fill.reduce((sum, selectedId) =>
         sum + Number(S.scoops && S.scoops[selectedId] || 1), 0);
@@ -228,6 +266,53 @@
   const originalAct = act;
   act = async function (button, from, dropStart) {
     const item = ALL[button && button.dataset && button.dataset.id];
+
+    if (item && item.cat === "base") {
+      if (S.base === item.id || S.baseSecondary === item.id) {
+        adjustScoop(item.id, 1);
+        return;
+      }
+      if (!S.base) return originalAct(button, from, dropStart);
+      if (S.baseSecondary) {
+        toast("You can choose a maximum of 2 bases.");
+        return;
+      }
+      if (busy) return;
+
+      const firstBaseId = S.base;
+      const sourceNode = button.querySelector(".fsrc,.bot");
+      const sourceRect = from || (sourceNode && sourceNode.getBoundingClientRect()) ||
+        button.getBoundingClientRect();
+      const bowl = document.querySelector("#bin");
+      const bowlRect = bowl && bowl.getBoundingClientRect();
+      hist.push(JSON.stringify(S));
+      busy = true;
+      try {
+        if (bowlRect && sourceRect) {
+          const width = bowlRect.width * 0.58;
+          const height = width * (ASP[item.id] || 0.65);
+          const targetRect = {
+            left: bowlRect.left + bowlRect.width / 2 - width / 2,
+            top: bowlRect.top + bowlRect.height * 0.5 - height * 0.62,
+            width,
+            height
+          };
+          const movingBase = flyer('<img src="' + item.src + '" alt="">', sourceRect);
+          await arc(movingBase, sourceRect, targetRect);
+        }
+        S.baseSecondary = item.id;
+        S.scoops[firstBaseId] = 0.5;
+        S.scoops[item.id] = 0.5;
+        render();
+        settle(document.querySelector("#bowl"));
+        cap(ALL[firstBaseId].name + " + " + item.name + " · ½ scoop each.");
+      } finally {
+        busy = false;
+        render();
+      }
+      return;
+    }
+
     if (item && item.cat === "fill") {
       const currentProteinScoops = S.fill.reduce((sum, selectedId) =>
         sum + Number(S.scoops && S.scoops[selectedId] || 1), 0);
@@ -263,19 +348,21 @@
     return result;
   };
 
-  /* Keep the ticket compact: mixed vegetables/beans are one combined scoop line. */
+  /* Keep the ticket, selected states and quantities in sync for a one/two-base bowl. */
   const originalRender = render;
   render = function (hide) {
     originalRender(hide);
     const money = value => Number.isInteger(value) ? String(value) : value.toFixed(1);
     const ticketLine = (id, label) => {
       const item = ALL[id];
-      const scoops = Number(S.scoops && S.scoops[id] || 1);
+      const scoops = Number(S.scoops && S.scoops[id] != null ? S.scoops[id] : 1);
+      const quantity = scoops === 0.5 ? "½" : money(scoops);
       const unit = Number(item && (item.apiPrice != null ? item.apiPrice : PRICE[id]) || 0);
-      return label + " × " + money(scoops) + " — ₹" + money(unit * scoops);
+      return label + " × " + quantity + " — ₹" + money(unit * scoops);
     };
     const rows = [];
     if (S.base) rows.push(ticketLine(S.base, ALL[S.base].name));
+    if (S.baseSecondary) rows.push(ticketLine(S.baseSecondary, ALL[S.baseSecondary].name));
     S.fill.forEach(id => rows.push(ticketLine(id, nm(ALL[id]))));
     S.sauce.forEach(id => rows.push(ticketLine(id, ALL[id].name + " dressing")));
 
@@ -292,8 +379,8 @@
     for (const ids of paired.values()) {
       const names = ids.map(id => ALL[id].name);
       const totalScoops = ids.reduce((sum, id) => sum + Number(S.scoops && S.scoops[id] || 1), 0);
-      const totalPrice = ids.reduce((sum, id) => sum +
-        Number(ALL[id].apiPrice || 0) * Number(S.scoops && S.scoops[id] || 1), 0);
+      const totalPrice = ids.reduce((sum, id) =>
+        sum + Number(ALL[id].apiPrice || 0) * Number(S.scoops && S.scoops[id] || 1), 0);
       const label = ids.length === 2 && ids.every(id => Number(S.scoops && S.scoops[id] || 1) === 0.5)
         ? names.join(", ") + " (½ scoop each · 1 scoop total)"
         : names.join(", ") + " × " + money(totalScoops) + " scoop";
@@ -304,12 +391,67 @@
       ? rows.map(row => "<li>" + esc(row) + "</li>").join("")
       : '<li style="opacity:.6">Fresh ingredients.<br>Built by you.</li>';
 
-    const selectedIds = [...(S.base ? [S.base] : []), ...S.fill, ...S.sauce, ...S.top];
+    const baseIds = [S.base, S.baseSecondary].filter(Boolean);
+    const selectedIds = [...baseIds, ...S.fill, ...S.sauce, ...S.top];
     const totalScoops = selectedIds.reduce((sum, id) =>
-      sum + Number(S.scoops && S.scoops[id] || 1), 0);
+      sum + Number(S.scoops && S.scoops[id] != null ? S.scoops[id] : 1), 0);
     const count = document.querySelector("#count");
     if (count) count.textContent = rows.length + " picks · " + money(totalScoops) +
       " scoop" + (totalScoops === 1 ? "" : "s");
+
+    document.querySelectorAll("#bases .pick").forEach(pick => {
+      const id = pick.dataset.id;
+      const selected = id === S.base || id === S.baseSecondary;
+      pick.classList.toggle("sel", selected);
+      pick.setAttribute("aria-pressed", String(selected));
+      const controls = pick.parentElement && pick.parentElement.querySelector(".scoop-controls");
+      if (controls) {
+        const quantity = selected
+          ? Number(S.scoops && S.scoops[id] != null ? S.scoops[id] : (S.baseSecondary ? 0.5 : 1))
+          : 0;
+        controls.classList.toggle("visible", selected);
+        const value = controls.querySelector(".scoop-value");
+        if (value) value.textContent = quantity === 0.5 ? "½" :
+          (Number.isInteger(quantity) ? String(quantity) : quantity.toFixed(1));
+      }
+    });
+  };
+
+  const originalSelectedItems = qoSelectedItems;
+  qoSelectedItems = function () {
+    const result = originalSelectedItems();
+    if (S.baseSecondary) {
+      const item = ALL[S.baseSecondary];
+      if (item && item.apiCategoryId) {
+        result.splice(S.base ? 1 : 0, 0, {
+          name: item.apiName,
+          category: item.apiCategoryId,
+          scoops: Number(S.scoops && S.scoops[S.baseSecondary] != null
+            ? S.scoops[S.baseSecondary] : 0.5)
+        });
+      }
+    }
+    return result;
+  };
+
+  const originalLoadSelections = qoLoadSelections;
+  qoLoadSelections = function (items) {
+    const baseEntries = [];
+    const nonBaseEntries = [];
+    (Array.isArray(items) ? items : []).forEach(entry => {
+      const item = entry && Object.values(ALL).find(candidate =>
+        candidate.apiCategoryId === entry.category && candidate.apiName === entry.name);
+      if (item && item.cat === "base") baseEntries.push({ entry, item });
+      else nonBaseEntries.push(entry);
+    });
+    originalLoadSelections(nonBaseEntries);
+    baseEntries.slice(0, 2).forEach(({ entry, item }, index) => {
+      if (index === 0) S.base = item.id;
+      else S.baseSecondary = item.id;
+      S.scoops[item.id] = Number(entry.scoops || (index === 1 ? 0.5 : 1));
+    });
+    render();
+    qoReportHeight();
   };
 
   const responsiveStyle = document.createElement("style");
