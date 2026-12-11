@@ -215,11 +215,10 @@ export function QuickOrderPage() {
         ...(isVeggieMix ? { veggieSelection: raw.veggieSelection } : {}),
       });
     }
-    const baseItems = items.filter((item) => item.category === "base");
     const proteinItems = items.filter((item) => item.category === "protein");
     const dressingItems = items.filter((item) => item.category === "dressing");
     const proteinScoops = proteinItems.reduce((sum, item) => sum + item.scoops, 0);
-    if (baseItems.length > 1 || proteinItems.length > 2 || proteinScoops > 2 ||
+    if (proteinItems.length > 2 || proteinScoops > 2 ||
         dressingItems.some((item) => item.scoops !== 1)) return null;
 
     for (const category of categories) {
@@ -481,7 +480,7 @@ export function QuickOrderPage() {
     const lines: string[] = [];
     const paired = new Map<string, BowlItem[]>();
     for (const item of items) {
-      if (item.category === "veggies" || item.category === "beans") {
+      if (item.category === "base" || item.category === "veggies" || item.category === "beans") {
         const group = paired.get(item.category) ?? [];
         group.push(item);
         paired.set(item.category, group);
@@ -492,9 +491,14 @@ export function QuickOrderPage() {
     for (const [category, group] of paired) {
       const names = group.map((item) => item.name).join(", ");
       const isPair = group.length === 2 && group.every((item) => item.scoops === 0.5);
-      lines.push(isPair
-        ? names + " (½ scoop each · 1 scoop total)"
-        : names + (group[0].scoops !== 1 ? " × " + group[0].scoops : ""));
+      if (category === "base" && isPair) {
+        const total = group.reduce((sum, item) => sum + item.price * item.scoops, 0);
+        lines.push(names + " (½ scoop each · 1 scoop total · " + formatMoney(total) + ")");
+      } else {
+        lines.push(isPair
+          ? names + " (½ scoop each · 1 scoop total)"
+          : names + (group[0].scoops !== 1 ? " × " + group[0].scoops : ""));
+      }
     }
     return lines.join(" · ");
   };
