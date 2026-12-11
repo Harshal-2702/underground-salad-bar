@@ -208,21 +208,108 @@
     FRONT[count - 1] = makeDenseLayout(count, true);
   }
 
-  /* Enforce each visible picker group's limit before the legacy shared top-layer limit. */
+  /* Enforce the requested category rules without changing the authored animations. */
+  LIM.sauce = 5;
+
+  const originalAdjustScoop = adjustScoop;
+  adjustScoop = function (id, delta) {
+    const item = ALL[id];
+    if (item && item.cat === "fill" && delta > 0) {
+      const currentProteinScoops = S.fill.reduce((sum, selectedId) =>
+        sum + Number(S.scoops && S.scoops[selectedId] || 1), 0);
+      if (currentProteinScoops + delta > 2) {
+        toast("Protein is limited to 2 scoops per bowl.");
+        return;
+      }
+    }
+    return originalAdjustScoop(id, delta);
+  };
+
   const originalAct = act;
   act = async function (button, from, dropStart) {
     const item = ALL[button && button.dataset && button.dataset.id];
+    if (item && item.cat === "fill") {
+      const currentProteinScoops = S.fill.reduce((sum, selectedId) =>
+        sum + Number(S.scoops && S.scoops[selectedId] || 1), 0);
+      if (currentProteinScoops + 1 > 2) {
+        toast("Protein is limited to 2 scoops per bowl.");
+        return;
+      }
+    }
     if (item && item.cat === "top" && !S.top.includes(item.id)) {
       const categoryCount = S.top.filter(id => ALL[id] && ALL[id].apiCategoryId === item.apiCategoryId).length;
       const categoryLimit = item.apiMaxSelections == null ? LIM.top : item.apiMaxSelections;
       if (S.top.length >= LIM.top || categoryCount >= categoryLimit) {
-        const label = item.menuGroup === "beans" ? "beans" :
-          item.menuGroup === "addons" ? "add-ons" : "vegetables";
+        const label = item.menuGroup === "beans" ? "beans" : "vegetables";
         toast("Choose up to " + categoryLimit + " " + label + ".");
         return;
       }
     }
-    return originalAct(button, from, dropStart);
+
+    const result = await originalAct(button, from, dropStart);
+
+    // One selected vegetable/bean is one full scoop. Selecting a second distinct
+    // item automatically changes both to half scoops, keeping one combined scoop.
+    if (item && item.apiSelectionMode === "HALF_SCOOP_PAIR") {
+      const group = (item.cat === "top" ? S.top : S[item.cat] || [])
+        .filter(id => ALL[id] && ALL[id].apiCategoryId === item.apiCategoryId);
+      if (group.length === 2) {
+        group.forEach(id => { S.scoops[id] = 0.5; });
+      } else if (group.length === 1) {
+        S.scoops[group[0]] = 1;
+      }
+      render();
+    }
+    return result;
+  };
+
+  /* Keep the ticket compact: mixed vegetables/beans are one combined scoop line. */
+  const originalRender = render;
+  render = function (hide) {
+    originalRender(hide);
+    const money = value => Number.isInteger(value) ? String(value) : value.toFixed(1);
+    const ticketLine = (id, label) => {
+      const item = ALL[id];
+      const scoops = Number(S.scoops && S.scoops[id] || 1);
+      const unit = Number(item && (item.apiPrice != null ? item.apiPrice : PRICE[id]) || 0);
+      return label + " × " + money(scoops) + " — ₹" + money(unit * scoops);
+    };
+    const rows = [];
+    if (S.base) rows.push(ticketLine(S.base, ALL[S.base].name));
+    S.fill.forEach(id => rows.push(ticketLine(id, nm(ALL[id]))));
+    S.sauce.forEach(id => rows.push(ticketLine(id, ALL[id].name + " dressing")));
+
+    const paired = new Map();
+    S.top.forEach(id => {
+      const item = ALL[id];
+      if (item && item.apiSelectionMode === "HALF_SCOOP_PAIR") {
+        if (!paired.has(item.apiCategoryId)) paired.set(item.apiCategoryId, []);
+        paired.get(item.apiCategoryId).push(id);
+      } else {
+        rows.push(ticketLine(id, item ? item.name : id));
+      }
+    });
+    for (const ids of paired.values()) {
+      const names = ids.map(id => ALL[id].name);
+      const totalScoops = ids.reduce((sum, id) => sum + Number(S.scoops && S.scoops[id] || 1), 0);
+      const totalPrice = ids.reduce((sum, id) => sum +
+        Number(ALL[id].apiPrice || 0) * Number(S.scoops && S.scoops[id] || 1), 0);
+      const label = ids.length === 2 && ids.every(id => Number(S.scoops && S.scoops[id] || 1) === 0.5)
+        ? names.join(", ") + " (½ scoop each · 1 scoop total)"
+        : names.join(", ") + " × " + money(totalScoops) + " scoop";
+      rows.push(label + " — ₹" + money(totalPrice));
+    }
+    const list = document.querySelector("#clist");
+    if (list) list.innerHTML = rows.length
+      ? rows.map(row => "<li>" + esc(row) + "</li>").join("")
+      : '<li style="opacity:.6">Fresh ingredients.<br>Built by you.</li>';
+
+    const selectedIds = [...(S.base ? [S.base] : []), ...S.fill, ...S.sauce, ...S.top];
+    const totalScoops = selectedIds.reduce((sum, id) =>
+      sum + Number(S.scoops && S.scoops[id] || 1), 0);
+    const count = document.querySelector("#count");
+    if (count) count.textContent = rows.length + " picks · " + money(totalScoops) +
+      " scoop" + (totalScoops === 1 ? "" : "s");
   };
 
   const responsiveStyle = document.createElement("style");
@@ -238,6 +325,7 @@
     ".land #tops .pill,.land #beans .pill,.land #addons .pill{max-width:132px;white-space:normal;justify-content:center;text-align:center}",
     ".land #beans .sec-h,.land #addons .sec-h{margin-top:0}",
     ".land #bar{max-width:calc(1600px - 650px)}",
+    "#addons{display:none!important}",
     ".qo-generic-bottle{width:62px;height:168px;position:relative;filter:drop-shadow(0 12px 8px #0005)}",
     ".qo-bottle-cap{position:absolute;left:39%;top:0;width:22%;height:15%;border-radius:5px 5px 2px 2px;background:#178b5e}",
     ".qo-bottle-neck{position:absolute;left:33%;top:12%;width:34%;height:19%;border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,var(--qo-bottle),var(--qo-bottle-light),var(--qo-bottle))}",

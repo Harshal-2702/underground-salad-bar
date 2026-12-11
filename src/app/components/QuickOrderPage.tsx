@@ -215,6 +215,24 @@ export function QuickOrderPage() {
         ...(isVeggieMix ? { veggieSelection: raw.veggieSelection } : {}),
       });
     }
+    const baseItems = items.filter((item) => item.category === "base");
+    const proteinItems = items.filter((item) => item.category === "protein");
+    const dressingItems = items.filter((item) => item.category === "dressing");
+    const proteinScoops = proteinItems.reduce((sum, item) => sum + item.scoops, 0);
+    if (baseItems.length > 1 || proteinItems.length > 2 || proteinScoops > 2 ||
+        dressingItems.some((item) => item.scoops !== 1)) return null;
+
+    for (const category of categories) {
+      const selected = items.filter((item) => item.category === category.id);
+      if (category.maxSelections != null && selected.length > category.maxSelections) return null;
+      if (category.selectionMode === "HALF_SCOOP_PAIR") {
+        const validPair = selected.length <= 2 &&
+          (selected.length === 0 ||
+            (selected.length === 1 && selected[0].scoops === 1) ||
+            (selected.length === 2 && selected.every((item) => item.scoops === 0.5)));
+        if (!validPair) return null;
+      }
+    }
     return { id: bowlId, items, total: priceOf(items) };
   };
 
@@ -381,10 +399,9 @@ export function QuickOrderPage() {
   };
 
   const editBowl = (bowl: Bowl) => {
-    setDraftItems(bowl.items.filter((item) => item.category !== veggieCategoryId).map((item) => ({ ...item })));
-    const veggie = bowl.items.find((item) => item.category === veggieCategoryId);
-    setSelectedVeggies(veggie?.veggieSelection ?? []);
-    setVeggieScoops(veggie?.scoops ?? 0);
+    setDraftItems(bowl.items.map((item) => ({ ...item })));
+    setSelectedVeggies([]);
+    setVeggieScoops(0);
     setEditingBowlId(bowl.id);
     setIsCheckoutOpen(false);
     setFormError("");
@@ -460,6 +477,27 @@ export function QuickOrderPage() {
   };
 
   const savedItemCount = bowls.length;
+  const summarizeBowl = (items: BowlItem[]) => {
+    const lines: string[] = [];
+    const paired = new Map<string, BowlItem[]>();
+    for (const item of items) {
+      if (item.category === "veggies" || item.category === "beans") {
+        const group = paired.get(item.category) ?? [];
+        group.push(item);
+        paired.set(item.category, group);
+      } else {
+        lines.push(item.name + (item.scoops !== 1 ? " × " + item.scoops : ""));
+      }
+    }
+    for (const [category, group] of paired) {
+      const names = group.map((item) => item.name).join(", ");
+      const isPair = group.length === 2 && group.every((item) => item.scoops === 0.5);
+      lines.push(isPair
+        ? names + " (½ scoop each · 1 scoop total)"
+        : names + (group[0].scoops !== 1 ? " × " + group[0].scoops : ""));
+    }
+    return lines.join(" · ");
+  };
 
   if (placedOrder) {
     return (
@@ -546,10 +584,7 @@ export function QuickOrderPage() {
                     <article className="qo-checkout-bowl-card" key={bowl.id}>
                       <div className="qo-checkout-bowl-copy">
                         <div><span>🥣 BOWL {index + 1}</span><strong>{formatMoney(bowl.total)}</strong></div>
-                        <p>{bowl.items.map((item) => item.category === veggieCategoryId
-                          ? (item.veggieSelection?.join(", ") || "Vegetable mix") + " · " + item.scoops + " veggie scoop" + (item.scoops !== 1 ? "s" : "")
-                          : item.name + (item.scoops !== 1 ? " × " + item.scoops : "")
-                        ).join(" · ")}</p>
+                        <p>{summarizeBowl(bowl.items)}</p>
                       </div>
                       <div className="qo-checkout-bowl-actions">
                         <button type="button" onClick={() => editBowl(bowl)}>Edit</button>

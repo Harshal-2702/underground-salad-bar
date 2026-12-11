@@ -11,82 +11,38 @@
       "items": [
         "Rice",
         "Brown Rice",
-        "Lettuce",
         "Wrap",
         "Sub",
-        "Pasta",
-        "Quinoa",
-        "Hummus",
-        "Mashed Potato"
+        "Wheat Pasta"
       ],
       "itemPrices": {
         "Rice": 35,
         "Brown Rice": 45,
-        "Lettuce": 50,
         "Wrap": 35,
         "Sub": 40,
-        "Pasta": 80,
-        "Quinoa": 80,
-        "Hummus": 100,
-        "Mashed Potato": 100
+        "Wheat Pasta": 80
       }
     },
     {
       "id": "protein",
       "name": "Protein",
-      "subtitle": "Pick your filling",
+      "subtitle": "Pick your protein",
       "pricePerScoop": 0,
       "pricingMode": "ITEM_SCOOP",
       "selectionMode": "STANDARD",
       "maxSelections": 2,
       "items": [
-        "Garlic Roast Chicken",
         "Chipotle Chicken",
-        "Garlic Roast Paneer",
         "Chipotle Paneer",
-        "Soya"
+        "Soya",
+        "Roasted Chicken",
+        "Roasted Paneer"
       ],
       "itemPrices": {
-        "Garlic Roast Chicken": 40,
         "Chipotle Chicken": 55,
-        "Garlic Roast Paneer": 40,
-        "Chipotle Paneer": 55
-      }
-    },
-    {
-      "id": "beans",
-      "name": "Beans",
-      "subtitle": "Add your beans",
-      "pricePerScoop": 0,
-      "pricingMode": "ITEM_SCOOP",
-      "selectionMode": "STANDARD",
-      "maxSelections": 2,
-      "items": [
-        "Chickpeas",
-        "Kidney Beans"
-      ],
-      "itemPrices": {
-        "Chickpeas": 20,
-        "Kidney Beans": 20
-      }
-    },
-    {
-      "id": "veggies",
-      "name": "Veggies",
-      "subtitle": "Fresh toppings",
-      "pricePerScoop": 0,
-      "pricingMode": "ITEM_SCOOP",
-      "selectionMode": "STANDARD",
-      "maxSelections": 3,
-      "items": [
-        "Pickled",
-        "Greens",
-        "Roasted"
-      ],
-      "itemPrices": {
-        "Pickled": 40,
-        "Greens": 40,
-        "Roasted": 50
+        "Chipotle Paneer": 55,
+        "Roasted Chicken": 40,
+        "Roasted Paneer": 40
       }
     },
     {
@@ -96,7 +52,7 @@
       "pricePerScoop": 0,
       "pricingMode": "ITEM_SCOOP",
       "selectionMode": "STANDARD",
-      "maxSelections": 3,
+      "maxSelections": 5,
       "items": [
         "Chipotle",
         "Pesto",
@@ -113,22 +69,39 @@
       }
     },
     {
-      "id": "addons",
-      "name": "Add Ons",
-      "subtitle": "Finish your bowl",
+      "id": "veggies",
+      "name": "Veggies",
+      "subtitle": "Fresh toppings · choose up to two",
       "pricePerScoop": 0,
       "pricingMode": "ITEM_SCOOP",
-      "selectionMode": "STANDARD",
-      "maxSelections": 3,
+      "selectionMode": "HALF_SCOOP_PAIR",
+      "maxSelections": 2,
       "items": [
-        "Guac",
-        "Eggs",
-        "Nachos"
+        "Pickled",
+        "Greens",
+        "Roasted"
       ],
       "itemPrices": {
-        "Guac": 50,
-        "Eggs": 30,
-        "Nachos": 30
+        "Pickled": 40,
+        "Greens": 40,
+        "Roasted": 50
+      }
+    },
+    {
+      "id": "beans",
+      "name": "Beans",
+      "subtitle": "Choose one or mix both",
+      "pricePerScoop": 0,
+      "pricingMode": "ITEM_SCOOP",
+      "selectionMode": "HALF_SCOOP_PAIR",
+      "maxSelections": 2,
+      "items": [
+        "Chickpeas",
+        "Kidney Beans"
+      ],
+      "itemPrices": {
+        "Chickpeas": 20,
+        "Kidney Beans": 20
       }
     }
   ],
