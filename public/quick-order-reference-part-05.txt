@@ -261,12 +261,12 @@ $('#pack').onclick=()=>{
  if(!items.length){toast('Select ingredients from the current live menu first.');return}
  if(window.parent!==window)window.parent.postMessage({type:'USB_QUICK_ORDER_PACK',items},window.location.origin);
  hist.length=0;
- S={base:null,fill:[],sauce:[],top:[],scoops:{}};
+ S={base:null,baseSecond:null,fill:[],sauce:[],top:[],scoops:{}};
  render();cap('Bowl added! Build another or continue to checkout.');toast('Bowl added to your order.');
 };
 const closeR=()=>{$('#receipt').classList.remove('open');$('#scrim').classList.remove('open')};
 $('#redit').onclick=closeR;$('#scrim').onclick=closeR;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeR()});
-$('#rnew').onclick=()=>{closeR();hist.length=0;S={base:null,fill:[],sauce:[],top:[],scoops:{}};render();cap('Fresh bowl. Drag a base in.')};
+$('#rnew').onclick=()=>{closeR();hist.length=0;S={base:null,baseSecond:null,fill:[],sauce:[],top:[],scoops:{}};render();cap('Fresh bowl. Drag a base in.')};
 $$('.seg button').forEach(b=>b.onclick=()=>$$('.seg button').forEach(x=>x.classList.toggle('on',x===b)));
 
 /* boot: preload every image so nothing pops in mid-animation */
@@ -307,7 +307,7 @@ function qoRebuildMenu(categories){
  Object.keys(ALL).forEach(id=>delete ALL[id]);
  for(const g of ['base','fill','sauce','top'])for(const item of M[g]){item.cat=g;item.src=item.src||IMG[(item.img||item.id)+'.webp']||IMG['white.webp'];ALL[item.id]=item}
  Object.keys(PRICE).forEach(id=>delete PRICE[id]);for(const id of Object.keys(ALL))if(ALL[id].apiCategoryId)PRICE[id]=ALL[id].apiPrice;
- S={base:null,fill:[],sauce:[],top:[],scoops:{}};hist.length=0;picks();fit();render();
+ S={base:null,baseSecond:null,fill:[],sauce:[],top:[],scoops:{}};hist.length=0;picks();fit();render();
  Object.values(ALL).forEach(item=>{const im=new Image();im.onload=()=>{ASP[item.id]=im.naturalHeight/im.naturalWidth};im.src=item.src});
  qoReportHeight();
 }
@@ -349,7 +349,7 @@ window.addEventListener('message',event=>{
  const d=event.data||{};
  if(d.type==='USB_QUICK_ORDER_MENU'){qoRebuildMenu(d.categories);window.parent.postMessage({type:'USB_QUICK_ORDER_READY'},window.location.origin)}
  else if(d.type==='USB_QUICK_ORDER_LOAD')qoLoadSelections(d.items);
- else if(d.type==='USB_QUICK_ORDER_RESET'){S={base:null,fill:[],sauce:[],top:[],scoops:{}};hist.length=0;render();cap('Fresh bowl. Drag a base in.')}
+ else if(d.type==='USB_QUICK_ORDER_RESET'){S={base:null,baseSecond:null,fill:[],sauce:[],top:[],scoops:{}};hist.length=0;render();cap('Fresh bowl. Drag a base in.')}
 });
 window.addEventListener('load',qoReportHeight);setTimeout(qoReportHeight,80);
 
