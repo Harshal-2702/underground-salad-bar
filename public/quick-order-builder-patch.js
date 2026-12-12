@@ -275,7 +275,22 @@
       return label + " × " + money(scoops) + " — ₹" + money(unit * scoops);
     };
     const rows = [];
-    if (S.base) rows.push(ticketLine(S.base, ALL[S.base].name));
+    if (S.base && S.baseSecond) {
+      const baseIds = [S.base, S.baseSecond];
+      const baseNames = baseIds.map(id => ALL[id].name);
+      const totalScoops = baseIds.reduce((sum, id) =>
+        sum + Number(S.scoops && S.scoops[id] || 1), 0);
+      const totalPrice = baseIds.reduce((sum, id) =>
+        sum + Number(ALL[id] && ALL[id].apiPrice != null ? ALL[id].apiPrice : PRICE[id] || 0) *
+          Number(S.scoops && S.scoops[id] || 1), 0);
+      const pairedBases = baseIds.every(id => Number(S.scoops && S.scoops[id] || 1) === 0.5);
+      const label = pairedBases
+        ? baseNames.join(", ") + " (½ scoop each · 1 scoop total)"
+        : baseNames.join(", ") + " × " + money(totalScoops) + " scoops";
+      rows.push(label + " — ₹" + money(totalPrice));
+    } else if (S.base) {
+      rows.push(ticketLine(S.base, ALL[S.base].name));
+    }
     S.fill.forEach(id => rows.push(ticketLine(id, nm(ALL[id]))));
     S.sauce.forEach(id => rows.push(ticketLine(id, ALL[id].name + " dressing")));
 
@@ -304,7 +319,7 @@
       ? rows.map(row => "<li>" + esc(row) + "</li>").join("")
       : '<li style="opacity:.6">Fresh ingredients.<br>Built by you.</li>';
 
-    const selectedIds = [...(S.base ? [S.base] : []), ...S.fill, ...S.sauce, ...S.top];
+    const selectedIds = [...(S.base ? [S.base] : []), ...(S.baseSecond ? [S.baseSecond] : []), ...S.fill, ...S.sauce, ...S.top];
     const totalScoops = selectedIds.reduce((sum, id) =>
       sum + Number(S.scoops && S.scoops[id] || 1), 0);
     const count = document.querySelector("#count");
