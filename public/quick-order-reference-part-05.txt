@@ -215,7 +215,7 @@ async function act(btn,from,dropStart){
  if(!it.apiCategoryId){toast('This option is not on the current live menu.');return}
  if(c==='base'&&S.base&&S.baseSecond&&S.base!==it.id&&S.baseSecond!==it.id){toast('Choose up to 2 bases.');return}
  const snap=JSON.stringify(S);
- if(c==='base'&&(S.base===it.id||S.baseSecond===it.id)){const snap=JSON.stringify(S);hist.push(snap);if(S.base===it.id){S.base=S.baseSecond;S.baseSecond=null;if(S.base)S.scoops[S.base]=1;}else S.baseSecond=null;delete S.scoops[it.id];render();cap(it.name+' removed.');return}
+ if(c==='base'&&(S.base===it.id||S.baseSecond===it.id)){const snap=JSON.stringify(S);hist.push(snap);if(S.base===it.id){S.base=S.baseSecond;S.baseSecond=null;if(S.base)S.scoops[S.base]=1;}else{S.baseSecond=null;if(S.base)S.scoops[S.base]=1;}delete S.scoops[it.id];render();cap(it.name+' removed.');return}
  if(c!=='base'&&S[c].includes(it.id)){if(c!=='sauce'&&it.apiSelectionMode!=='HALF_SCOOP_PAIR'&&it.apiSelectionMode!=='FIXED_ITEM'){adjustScoop(it.id,1);return}hist.push(snap);S[c]=S[c].filter(i=>i!==it.id);delete S.scoops[it.id];if(c==='fill')qoUpdatePairScoops(it.apiCategoryId);render();cap(nm(it)+' removed.');return}
  const n=c==='base'?0:S[c].filter(id=>ALL[id]?.apiCategoryId===it.apiCategoryId).length;
  const lim=it.apiMaxSelections==null?LIM[c]:Math.min(LIM[c],it.apiMaxSelections);
