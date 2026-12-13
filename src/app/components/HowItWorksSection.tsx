@@ -5,10 +5,6 @@ import Veggitables from "../../assets/images/Veggitables.png";
 import Dressing from "../../assets/images/Dressing.png";
 import Protein from "../../assets/images/Protein.png";
 
-interface HowItWorksSectionProps {
-  onBuildBowlClick: () => void;
-}
-
 const steps = [
   {
     number: "01",
@@ -48,7 +44,7 @@ const steps = [
   },
 ];
 
-export function HowItWorksSection({ onBuildBowlClick }: HowItWorksSectionProps) {
+export function HowItWorksSection() {
   return (
     <section className="py-20 sm:py-28 bg-[#FAF5E4]">
       <div className="max-w-screen-xl mx-auto px-6 sm:px-10 lg:px-14">
@@ -63,12 +59,12 @@ export function HowItWorksSection({ onBuildBowlClick }: HowItWorksSectionProps) 
               Four steps to<br />your perfect bowl
             </h2>
           </div>
-          <button
-            onClick={onBuildBowlClick}
-            className="self-start lg:self-auto px-6 py-3 bg-[#1F3D2B] hover:bg-[#162d1f] text-[#E2BD87] rounded-full font-['Sora'] text-sm font-semibold tracking-wide transition-all"
+          <a
+            href="/quick-order"
+            className="inline-flex items-center justify-center self-start lg:self-auto px-6 py-3 bg-[#1F3D2B] hover:bg-[#162d1f] text-[#E2BD87] rounded-full font-['Sora'] text-sm font-semibold tracking-wide transition-all"
           >
             Start Building →
-          </button>
+          </a>
         </div>
 
         {/* Steps */}
