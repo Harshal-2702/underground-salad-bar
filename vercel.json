@@ -12,6 +12,14 @@
     {
       "source": "/quick-order/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/meta-ads",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/meta-ads/",
+      "destination": "/index.html"
     }
   ]
 }
