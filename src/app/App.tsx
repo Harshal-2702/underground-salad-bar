@@ -199,7 +199,8 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
 
 
 export default function App() {
-  const path = typeof window === "undefined" ? "/" : window.location.pathname;
+  const rawPath = typeof window === "undefined" ? "/" : window.location.pathname;
+  const path = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;
 
   useEffect(() => {
     trackMetaEvent("PageView");
