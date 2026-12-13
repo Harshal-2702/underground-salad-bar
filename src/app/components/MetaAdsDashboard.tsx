@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import {
   Bar,
   BarChart,
@@ -90,6 +91,9 @@ export function MetaAdsDashboard() {
   }, []);
 
   useEffect(() => {
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const originalRobots = robots?.content;
+    if (robots) robots.content = "noindex,nofollow,noarchive";
     let active = true;
     fetch("/api/meta/session", { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
@@ -105,7 +109,10 @@ export function MetaAdsDashboard() {
           setError(caught instanceof Error ? caught.message : "Unable to check dashboard access.");
         }
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (robots && originalRobots !== undefined) robots.content = originalRobots;
+    };
   }, []);
 
   useEffect(() => {
@@ -122,7 +129,7 @@ export function MetaAdsDashboard() {
     [report],
   );
 
-  const login = async (event: React.FormEvent<HTMLFormElement>) => {
+  const login = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setLoginError("");
     try {
@@ -325,7 +332,7 @@ export function MetaAdsDashboard() {
   );
 }
 
-function MetricCard({ title, value, icon }: { title: string; value: string; icon: React.ReactNode }) {
+function MetricCard({ title, value, icon }: { title: string; value: string; icon: ReactNode }) {
   return (
     <section className="rounded-2xl border border-[#1F3D2B]/10 bg-white p-4">
       <div className="flex items-center justify-between text-[#1F3D2B]/60"><span className="text-xs">{title}</span>{icon}</div>
