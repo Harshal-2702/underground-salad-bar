@@ -123,10 +123,11 @@ export default async function handler(req: any, res: any) {
 
     const insightsUrl = new URL("https://graph.facebook.com/" + graphVersion + "/act_" + accountId + "/insights");
     insightsUrl.searchParams.set("level", "campaign");
+    insightsUrl.searchParams.set("breakdowns", "publisher_platform,platform_position");
     insightsUrl.searchParams.set("date_preset", range);
     insightsUrl.searchParams.set("fields", [
       "campaign_id", "campaign_name", "spend", "impressions", "reach",
-      "clicks", "ctr", "cpc", "actions", "action_values", "purchase_roas",
+      "clicks", "ctr", "cpc", "actions", "action_values", "purchase_roas", "publisher_platform", "platform_position",
     ].join(","));
     insightsUrl.searchParams.set("limit", "200");
 
@@ -142,6 +143,8 @@ export default async function handler(req: any, res: any) {
       return {
         campaignId: String(row.campaign_id || row.campaign_name || "unknown"),
         campaignName: String(row.campaign_name || "Unnamed campaign"),
+        platform: String(row.publisher_platform || "unknown"),
+        placement: String(row.platform_position || "all"),
         spend: numeric(row.spend),
         impressions: numeric(row.impressions),
         reach: numeric(row.reach),
@@ -152,7 +155,7 @@ export default async function handler(req: any, res: any) {
         purchaseValue,
         roas,
       };
-    }).sort((a: any, b: any) => b.spend - a.spend);
+    }).filter((row: any) => row.platform === "instagram").sort((a: any, b: any) => b.spend - a.spend);
 
     const sum = (key: "spend" | "impressions" | "clicks" | "purchases" | "purchaseValue") =>
       campaigns.reduce((total: number, row: any) => total + row[key], 0);
