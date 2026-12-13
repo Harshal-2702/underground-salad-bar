@@ -16,6 +16,8 @@ type Range = "last_7d" | "last_30d" | "this_month";
 type Campaign = {
   campaignId: string;
   campaignName: string;
+  platform: string;
+  placement: string;
   spend: number;
   impressions: number;
   reach: number;
@@ -238,7 +240,7 @@ export function MetaAdsDashboard() {
             <div>
               <p className="font-['Sora'] text-xs font-semibold uppercase tracking-[0.18em] text-[#B36235]">Underground</p>
               <h1 className="font-['Anton'] text-3xl">Meta Ads Dashboard</h1>
-              <p className="text-xs text-[#1A1209]/55">{report?.account.name || "Advertising account"} · Read-only reports</p>
+              <p className="text-xs text-[#1A1209]/55">{report?.account.name || "Advertising account"} · Instagram placements · Read-only reports</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -296,14 +298,15 @@ export function MetaAdsDashboard() {
                 <h2 className="font-semibold">Campaign performance</h2>
                 <p className="mt-1 text-xs text-[#1A1209]/50">Meta-reported results; attribution can differ from confirmed orders.</p>
                 <div className="mt-4 overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-left text-sm">
+                  <table className="w-full min-w-[720px] text-left text-sm">
                     <thead className="border-b border-[#1F3D2B]/10 text-xs text-[#1A1209]/50">
-                      <tr><th className="py-2 pr-3">Campaign</th><th className="py-2 pr-3">Spend</th><th className="py-2 pr-3">Clicks</th><th className="py-2 pr-3">CTR</th><th className="py-2 pr-3">Purchases</th><th className="py-2">ROAS</th></tr>
+                      <tr><th className="py-2 pr-3">Campaign</th><th className="py-2 pr-3">Placement</th><th className="py-2 pr-3">Spend</th><th className="py-2 pr-3">Clicks</th><th className="py-2 pr-3">CTR</th><th className="py-2 pr-3">Purchases</th><th className="py-2">ROAS</th></tr>
                     </thead>
                     <tbody>
                       {report.campaigns.map((campaign) => (
                         <tr key={campaign.campaignId} className="border-b border-[#1F3D2B]/5 align-top">
                           <td className="max-w-[210px] py-3 pr-3 font-medium">{campaign.campaignName}</td>
+                          <td className="py-3 pr-3 whitespace-nowrap text-xs capitalize">{campaign.platform} / {campaign.placement.replaceAll("_", " ")}</td>
                           <td className="py-3 pr-3 whitespace-nowrap">{money(campaign.spend,currency)}</td>
                           <td className="py-3 pr-3">{compact(campaign.clicks)}</td>
                           <td className="py-3 pr-3">{campaign.ctr.toFixed(2)}%</td>
