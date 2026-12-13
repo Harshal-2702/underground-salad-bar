@@ -1,0 +1,262 @@
+type ApiRequest = {
+  method?: string;
+  headers: Record<string, string | string[] | undefined>;
+  url?: string;
+};
+
+type ApiResponse = {
+  statusCode: number;
+  setHeader(name: string, value: string): void;
+  end(body?: string): void;
+};
+
+declare const process: { env: Record<string, string | undefined> };
+
+const ALLOWED_RANGES = new Set(["last_7d", "last_30d", "this_month"]);
+const PURCHASE_ACTIONS = [
+  "omni_purchase",
+  "purchase",
+  "offsite_conversion.fb_pixel_purchase",
+  "offsite_conversion.purchase",
+  "onsite_conversion.purchase",
+  "onsite_web_purchase",
+];
+
+function send(res: ApiResponse, status: number, payload: unknown) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
+  res.setHeader("Vary", "Authorization");
+  res.end(JSON.stringify(payload));
+}
+
+function bearerToken(req: ApiRequest): string {
+  const value = req.headers.authorization;
+  if (typeof value !== "string") return "";
+  const match = value.match(/^Bearer\s+(.+)$/i);
+  return match?.[1]?.trim() ?? "";
+}
+
+function allowedEmails(): Set<string> {
+  return new Set(
+    (process.env.META_ADS_ALLOWED_EMAILS ?? "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+async function verifyStaff(token: string): Promise<{ ok: boolean; email?: string; reason?: string }> {
+  const supabaseUrl = (process.env.VITE_SUPABASE_URL ?? "").trim().replace(/\/$/, "");
+  const anonKey = (process.env.VITE_SUPABASE_ANON_KEY ?? "").trim();
+  if (!supabaseUrl || !anonKey) return { ok: false, reason: "SUPABASE_NOT_CONFIGURED" };
+
+  const allowed = allowedEmails();
+  if (!allowed.size) return { ok: false, reason: "EMAIL_ALLOWLIST_NOT_CONFIGURED" };
+
+  try {
+    const response = await fetch(supabaseUrl + "/auth/v1/user", {
+      method: "GET",
+      headers: {
+        apikey: anonKey,
+        Authorization: "Bearer " + token,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) return { ok: false, reason: "INVALID_STAFF_SESSION" };
+    const user = await response.json() as { email?: string };
+    const email = String(user.email ?? "").trim().toLowerCase();
+    if (!email || !allowed.has(email)) return { ok: false, reason: "STAFF_NOT_ALLOWED" };
+    return { ok: true, email };
+  } catch {
+    return { ok: false, reason: "AUTH_CHECK_UNAVAILABLE" };
+  }
+}
+
+function numberValue(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function purchaseValue(rows: unknown): number {
+  if (!Array.isArray(rows)) return 0;
+  for (const actionType of PURCHASE_ACTIONS) {
+    const row = rows.find((item: any) => item?.action_type === actionType);
+    if (row) return numberValue((row as any).value);
+  }
+  return 0;
+}
+
+async function metaGet(url: URL, token: string): Promise<any> {
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: {
+      Authorization: "Bearer " + token,
+      Accept: "application/json",
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || body?.error) {
+    const error = new Error("Meta Graph API request failed.");
+    (error as any).metaCode = body?.error?.code;
+    throw error;
+  }
+  return body;
+}
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return send(res, 405, { error: "Method not allowed." });
+  }
+
+  const token = bearerToken(req);
+  if (!token) return send(res, 401, { error: "Please sign in to Kitchen Dashboard again." });
+
+  const staff = await verifyStaff(token);
+  if (!staff.ok) {
+    if (staff.reason === "EMAIL_ALLOWLIST_NOT_CONFIGURED") {
+      return send(res, 503, {
+        code: "META_NOT_CONFIGURED",
+        error: "Meta Ads access is not enabled for any staff account yet. Configure the reporting email allowlist in the Kitchen Dashboard Vercel project.",
+      });
+    }
+    if (staff.reason === "SUPABASE_NOT_CONFIGURED") {
+      return send(res, 503, { code: "META_NOT_CONFIGURED", error: "Kitchen Dashboard authentication configuration is missing." });
+    }
+    if (staff.reason === "STAFF_NOT_ALLOWED") return send(res, 403, { error: "Your staff account is not on the Meta Ads reporting access list." });
+    if (staff.reason === "INVALID_STAFF_SESSION") return send(res, 401, { error: "Your Kitchen Dashboard session has expired. Sign in again." });
+    return send(res, 503, { error: "Unable to verify the Kitchen Dashboard staff session. Please try again." });
+  }
+
+  const adAccountId = (process.env.META_AD_ACCOUNT_ID ?? "").trim().replace(/^act_/i, "");
+  const metaToken = (process.env.META_ADS_ACCESS_TOKEN ?? "").trim();
+  if (!/^\d+$/.test(adAccountId) || !metaToken) {
+    return send(res, 503, {
+      code: "META_NOT_CONFIGURED",
+      error: "Meta reporting is not connected yet. Configure the ad account ID and read-only Meta token on the Kitchen Dashboard Vercel project.",
+    });
+  }
+
+  let range: string;
+  try {
+    const url = new URL(req.url ?? "/api/meta/insights", "https://" + String(req.headers.host ?? "localhost"));
+    const requested = url.searchParams.get("range") ?? "last_30d";
+    range = ALLOWED_RANGES.has(requested) ? requested : "last_30d";
+  } catch {
+    return send(res, 400, { error: "Invalid report period." });
+  }
+
+  const version = (process.env.META_GRAPH_API_VERSION ?? "v27.0").trim();
+  if (!/^v\d+\.\d+$/.test(version)) {
+    return send(res, 500, { error: "Meta Graph API version configuration is invalid." });
+  }
+
+  try {
+    const accountUrl = new URL("https://graph.facebook.com/" + version + "/act_" + adAccountId);
+    accountUrl.searchParams.set("fields", "name,currency,timezone_name");
+
+    const allRows: any[] = [];
+    let after = "";
+    let hasMore = false;
+    const pageLimit = 100;
+    const maxPagesPerRefresh = 5;
+
+    for (let page = 0; page < maxPagesPerRefresh; page += 1) {
+      const insightsUrl = new URL("https://graph.facebook.com/" + version + "/act_" + adAccountId + "/insights");
+      insightsUrl.searchParams.set("level", "ad");
+      insightsUrl.searchParams.set("breakdowns", "publisher_platform,platform_position");
+      insightsUrl.searchParams.set("date_preset", range);
+      insightsUrl.searchParams.set("limit", String(pageLimit));
+      insightsUrl.searchParams.set("fields", [
+        "ad_id", "ad_name", "adset_id", "adset_name", "campaign_id", "campaign_name",
+        "spend", "impressions", "reach", "clicks", "inline_link_clicks", "ctr", "cpc", "cpm",
+        "actions", "action_values", "purchase_roas", "publisher_platform", "platform_position",
+      ].join(","));
+      if (after) insightsUrl.searchParams.set("after", after);
+
+      const data = await metaGet(insightsUrl, metaToken);
+      if (Array.isArray(data.data)) allRows.push(...data.data);
+      const nextAfter = String(data?.paging?.cursors?.after ?? "");
+      hasMore = Boolean(data?.paging?.next && nextAfter);
+      if (!hasMore || !nextAfter || nextAfter === after) {
+        hasMore = false;
+        break;
+      }
+      after = nextAfter;
+      if (page === maxPagesPerRefresh - 1) hasMore = true;
+    }
+
+    const ads = allRows
+      .filter((row) => String(row.publisher_platform ?? "").toLowerCase() === "instagram")
+      .map((row) => {
+        const purchases = purchaseValue(row.actions);
+        const reportedPurchaseValue = purchaseValue(row.action_values);
+        const roas = purchaseValue(row.purchase_roas);
+        return {
+          adId: String(row.ad_id ?? row.ad_name ?? "unknown"),
+          adName: String(row.ad_name ?? ""),
+          adSetName: String(row.adset_name ?? ""),
+          campaignName: String(row.campaign_name ?? ""),
+          placement: String(row.platform_position ?? "instagram"),
+          spend: numberValue(row.spend),
+          impressions: numberValue(row.impressions),
+          reach: numberValue(row.reach),
+          clicks: numberValue(row.clicks),
+          linkClicks: numberValue(row.inline_link_clicks),
+          ctr: numberValue(row.ctr),
+          cpc: numberValue(row.cpc),
+          cpm: numberValue(row.cpm),
+          purchases,
+          purchaseValue: reportedPurchaseValue,
+          roas,
+        };
+      })
+      .sort((a: any, b: any) => b.spend - a.spend);
+
+    const total = (key: "spend" | "impressions" | "reach" | "clicks" | "linkClicks" | "purchases" | "purchaseValue") =>
+      ads.reduce((sum, ad) => sum + ad[key], 0);
+
+    const spend = total("spend");
+    const impressions = total("impressions");
+    const clicks = total("clicks");
+    const linkClicks = total("linkClicks");
+    const purchases = total("purchases");
+    const purchaseAmount = total("purchaseValue");
+
+    const account = await metaGet(accountUrl, metaToken);
+    return send(res, 200, {
+      account: {
+        name: String(account.name ?? "Meta Ad Account"),
+        currency: String(account.currency ?? "INR"),
+        timezoneName: String(account.timezone_name ?? ""),
+      },
+      range,
+      summary: {
+        spend,
+        impressions,
+        reach: total("reach"),
+        clicks,
+        linkClicks,
+        purchases,
+        purchaseValue: purchaseAmount,
+        ctr: impressions > 0 ? (clicks / impressions) * 100 : 0,
+        cpc: clicks > 0 ? spend / clicks : 0,
+        roas: spend > 0 ? purchaseAmount / spend : 0,
+      },
+      ads,
+      hasMore,
+      pagesFetched: Math.min(maxPagesPerRefresh, Math.max(1, Math.ceil(allRows.length / pageLimit))),
+    });
+  } catch (error) {
+    const code = Number((error as any)?.metaCode);
+    return send(res, 502, {
+      error: Number.isFinite(code) && code > 0
+        ? "Meta Ads access failed. Check that the token is valid and assigned to this ad account with ads_read permission only."
+        : "Unable to retrieve Meta Ads reports right now. Please try again later.",
+      ...(Number.isFinite(code) && code > 0 ? { metaCode: code } : {}),
+    });
+  }
+}
