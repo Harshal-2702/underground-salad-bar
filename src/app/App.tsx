@@ -52,6 +52,7 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
 
   const handleAddToCart = useCallback((bowl: Bowl) => {
     setCartBowls(prev => [...prev, bowl]);
+    trackMetaEvent("AddToCart", { value: bowl.total, currency: "INR" });
   }, []);
   const handleAddSubscription = useCallback((subscription: {
   id: string;
@@ -73,6 +74,7 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
   };
 
   setCartBowls(prev => [...prev, subscriptionItem]);
+  trackMetaEvent("AddToCart", { value: subscription.price, currency: "INR" });
   setIsCartOpen(true);
 }, []);
 
