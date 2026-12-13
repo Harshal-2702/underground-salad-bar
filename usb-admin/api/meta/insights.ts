@@ -285,8 +285,29 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         ...(typeof metaError?.fbtraceId === "string" ? { fbtraceId: metaError.fbtraceId } : {}),
       });
     }
+    const cause = (error as any)?.cause;
+    const rawMessage = error instanceof Error ? error.message : String(error ?? "Unknown error");
+    const safeMessage = rawMessage.replace(metaToken, "[redacted]").slice(0, 400);
+    const causeMessage = typeof cause?.message === "string"
+      ? cause.message.replace(metaToken, "[redacted]").slice(0, 300)
+      : undefined;
+    const diagnosticCode = typeof cause?.code === "string" ? cause.code.slice(0, 80) : undefined;
+    const diagnosticType = error instanceof Error ? error.name : "UnknownError";
+
+    // Keep useful diagnostics for operators without ever logging or returning credentials.
+    console.error("[meta-insights] Unexpected reporting error", {
+      type: diagnosticType,
+      message: safeMessage,
+      causeMessage,
+      diagnosticCode,
+    });
+
     return send(res, 502, {
       error: "Unable to retrieve Meta Ads reports right now. Please try again later.",
+      metaType: diagnosticType,
+      metaMessage: safeMessage,
+      ...(causeMessage ? { metaCause: causeMessage } : {}),
+      ...(diagnosticCode ? { metaDiagnosticCode: diagnosticCode } : {}),
     });
   }
 }
