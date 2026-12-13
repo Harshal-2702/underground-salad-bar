@@ -201,5 +201,18 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
 
 export default function App() {
   const path = typeof window === "undefined" ? "/" : window.location.pathname.replace(/\/+$/, "") || "/";
-  return path === "/quick-order" ? <QuickOrderPage /> : <MainWebsite />;
+
+  useEffect(() => {
+    // The private reporting screen is not an ad landing page.
+    if (path !== "/meta-ads") trackMetaEvent("PageView");
+  }, [path]);
+
+  if (path === "/meta-ads") return <MetaAdsDashboard />;
+
+  return (
+    <>
+      {path === "/quick-order" ? <QuickOrderPage /> : <MainWebsite />}
+      <MetaPixelConsent />
+    </>
+  );
 }
