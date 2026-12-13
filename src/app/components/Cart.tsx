@@ -3,6 +3,7 @@ import { X, Trash2, Plus, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Bowl, BowlItem } from "./BowlBuilder";
 import { API_URL } from "../config";
+import { trackMetaEvent } from "../../lib/metaPixel";
 
 interface CartProps {
 
@@ -214,6 +215,7 @@ if (!Number.isFinite(serverTotal) || serverTotal < 0) {
   throw new Error("The order was created, but its confirmed total could not be read. Please contact the kitchen before retrying.");
 }
 
+trackMetaEvent("Purchase", { value: serverTotal, currency: "INR" });
 setConfirmedOrderTotal(serverTotal);
 setIsPlacingOrder(false);
 setView("success");
@@ -459,7 +461,7 @@ setView("success");
                     </button>
                   </div>
                   <button
-                    onClick={() => setView('checkout')}
+                    onClick={() => { trackMetaEvent("InitiateCheckout", { value: grandTotal, currency: "INR" }); setView("checkout"); }}
                     className="w-full flex items-center justify-center gap-2 py-4 bg-[#E98A15] hover:bg-[#D07A0E] text-white rounded-full font-['Sora'] font-semibold tracking-wide transition-colors"
                   >
                     Proceed to Checkout
