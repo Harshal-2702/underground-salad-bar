@@ -215,6 +215,7 @@ if (!Number.isFinite(serverTotal) || serverTotal < 0) {
   throw new Error("The order was created, but its confirmed total could not be read. Please contact the kitchen before retrying.");
 }
 
+trackMetaEvent("Purchase", { value: serverTotal, currency: "INR" });
 setConfirmedOrderTotal(serverTotal);
 setIsPlacingOrder(false);
 setView("success");
