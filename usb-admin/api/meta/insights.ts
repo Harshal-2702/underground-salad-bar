@@ -107,8 +107,17 @@ async function metaGet(url: URL, token: string): Promise<any> {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok || body?.error) {
+    const metaError = body?.error ?? {};
     const error = new Error("Meta Graph API request failed.");
-    (error as any).metaCode = body?.error?.code;
+    (error as any).metaError = {
+      code: metaError.code,
+      subcode: metaError.error_subcode,
+      type: metaError.type,
+      message: typeof metaError.message === "string" ? metaError.message.slice(0, 400) : undefined,
+      userTitle: typeof metaError.error_user_title === "string" ? metaError.error_user_title.slice(0, 200) : undefined,
+      userMessage: typeof metaError.error_user_msg === "string" ? metaError.error_user_msg.slice(0, 400) : undefined,
+      fbtraceId: typeof metaError.fbtrace_id === "string" ? metaError.fbtrace_id.slice(0, 80) : undefined,
+    };
     throw error;
   }
   return body;
@@ -165,6 +174,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   try {
     const accountUrl = new URL("https://graph.facebook.com/" + version + "/act_" + adAccountId);
     accountUrl.searchParams.set("fields", "name,currency,timezone_name");
+
+    // Verify token + ad-account visibility first, so access errors are separated
+    // from Insights query/parameter errors.
+    const account = await metaGet(accountUrl, metaToken);
 
     const allRows: any[] = [];
     let after = "";
@@ -233,7 +246,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const purchases = total("purchases");
     const purchaseAmount = total("purchaseValue");
 
-    const account = await metaGet(accountUrl, metaToken);
     return send(res, 200, {
       account: {
         name: String(account.name ?? "Meta Ad Account"),
@@ -258,12 +270,23 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       pagesFetched: Math.min(maxPagesPerRefresh, Math.max(1, Math.ceil(allRows.length / pageLimit))),
     });
   } catch (error) {
-    const code = Number((error as any)?.metaCode);
+    const metaError = (error as any)?.metaError;
+    const metaCode = Number(metaError?.code);
+    if (Number.isFinite(metaCode) && metaCode > 0) {
+      // Return only Meta's diagnostic fields; never return the access token.
+      return send(res, 502, {
+        error: "Meta rejected the reporting request.",
+        metaCode,
+        ...(Number.isFinite(Number(metaError?.subcode)) ? { metaSubcode: Number(metaError.subcode) } : {}),
+        ...(typeof metaError?.type === "string" ? { metaType: metaError.type } : {}),
+        ...(typeof metaError?.message === "string" ? { metaMessage: metaError.message.replace(metaToken, "[redacted]") } : {}),
+        ...(typeof metaError?.userTitle === "string" ? { metaUserTitle: metaError.userTitle } : {}),
+        ...(typeof metaError?.userMessage === "string" ? { metaUserMessage: metaError.userMessage } : {}),
+        ...(typeof metaError?.fbtraceId === "string" ? { fbtraceId: metaError.fbtraceId } : {}),
+      });
+    }
     return send(res, 502, {
-      error: Number.isFinite(code) && code > 0
-        ? "Meta Ads access failed. Check that the token is valid and assigned to this ad account with ads_read permission only."
-        : "Unable to retrieve Meta Ads reports right now. Please try again later.",
-      ...(Number.isFinite(code) && code > 0 ? { metaCode: code } : {}),
+      error: "Unable to retrieve Meta Ads reports right now. Please try again later.",
     });
   }
 }
