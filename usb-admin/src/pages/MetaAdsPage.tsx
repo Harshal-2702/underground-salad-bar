@@ -109,6 +109,8 @@ export default function MetaAdsPage({ accessToken, signedInEmail, onBackToOrders
         if (body.metaType) diagnosticParts.push(String(body.metaType));
         const metaDetail = body.metaUserMessage || body.metaMessage;
         if (metaDetail) diagnosticParts.push(String(metaDetail));
+        if (body.metaCause) diagnosticParts.push("Cause: " + String(body.metaCause));
+        if (body.metaDiagnosticCode) diagnosticParts.push("Diagnostic code " + String(body.metaDiagnosticCode));
         if (body.fbtraceId) diagnosticParts.push("Reference " + body.fbtraceId);
         const diagnostic = diagnosticParts.length ? " (" + diagnosticParts.join(" · ") + ")" : "";
         throw new Error((body.error || "Unable to retrieve Meta Ads reports.") + diagnostic);
