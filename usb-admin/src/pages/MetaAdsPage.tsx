@@ -178,7 +178,7 @@ export default function MetaAdsPage({ accessToken, signedInEmail, onBackToOrders
           <section className="meta-ads-metrics" aria-label="Instagram ad performance summary">
             <Metric label="Ad spend" value={currency(summary.spend, code)} helper="Selected period"/>
             <Metric label="Impressions" value={compact(summary.impressions)}/>
-            <Metric label="Reach" value={compact(summary.reach)}/>
+            <Metric label="Ad-level reach (sum)" value={compact(summary.reach)} helper="May count people across multiple ads"/>
             <Metric label="Link clicks" value={compact(summary.linkClicks)}/>
             <Metric label="CTR" value={summary.ctr.toFixed(2) + "%"}/>
             <Metric label="Average CPC" value={currency(summary.cpc, code)}/>
@@ -247,7 +247,7 @@ export default function MetaAdsPage({ accessToken, signedInEmail, onBackToOrders
           </section>
 
           <p className="meta-ads-footnote">
-            Purchases and ROAS are Meta-attributed results, not a direct count from the Underground order database.
+            Reach is summed from ad-placement rows and is not a deduplicated account-level audience. Purchases and ROAS are Meta-attributed results, not a direct count from the Underground order database.
             Attribution windows and reporting delays can cause differences. This dashboard only reads ad reports;
             it cannot create, edit, pause, or send messages through Meta.
           </p>
