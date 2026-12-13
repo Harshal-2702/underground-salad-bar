@@ -103,7 +103,15 @@ export default function MetaAdsPage({ accessToken, signedInEmail, onBackToOrders
         if (response.status === 503 && body.code === "META_NOT_CONFIGURED") {
           setSetupMissing(true);
         }
-        throw new Error(body.error || "Unable to retrieve Meta Ads reports.");
+        const diagnosticParts: string[] = [];
+        if (body.metaCode) diagnosticParts.push("Meta error code " + body.metaCode);
+        if (body.metaSubcode) diagnosticParts.push("subcode " + body.metaSubcode);
+        if (body.metaType) diagnosticParts.push(String(body.metaType));
+        const metaDetail = body.metaUserMessage || body.metaMessage;
+        if (metaDetail) diagnosticParts.push(String(metaDetail));
+        if (body.fbtraceId) diagnosticParts.push("Reference " + body.fbtraceId);
+        const diagnostic = diagnosticParts.length ? " (" + diagnosticParts.join(" · ") + ")" : "";
+        throw new Error((body.error || "Unable to retrieve Meta Ads reports.") + diagnostic);
       }
       setReport(body as MetaReport);
     } catch (caught) {
