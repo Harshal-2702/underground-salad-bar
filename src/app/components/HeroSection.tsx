@@ -7,10 +7,6 @@ const whatsappMessage = encodeURIComponent(
 );
 
 
-interface HeroSectionProps {
-  onBuildBowlClick: () => void;
-}
-
 const floatingIngredients = [
   { emoji: "🥬", x: "8%",  y: "18%", size: 40, delay: 0,    dur: 4.2, rotate: -15 },
   { emoji: "🍅", x: "72%", y: "10%", size: 36, delay: 0.6,  dur: 3.8, rotate: 12  },
@@ -22,7 +18,7 @@ const floatingIngredients = [
   { emoji: "🫘", x: "14%", y: "38%", size: 28, delay: 1.2,  dur: 3.9, rotate: 15  },
 ];
 
-export function HeroSection({ onBuildBowlClick }: HeroSectionProps) {
+export function HeroSection() {
   return (
     <section className="relative bg-[#1F3D2B] overflow-hidden min-h-[92vh] flex flex-col">
       {/* Subtle ambient glow */}
@@ -94,13 +90,13 @@ export function HeroSection({ onBuildBowlClick }: HeroSectionProps) {
               transition={{ duration: 0.5, delay: 0.45 }}
               className="flex flex-col sm:flex-row gap-4 mb-8"
             >
-              <button
-                onClick={onBuildBowlClick}
+              <a
+                href="/quick-order"
                 className="group flex items-center justify-center gap-2.5 px-8 py-4 bg-[#E98A15] hover:bg-[#D07A0E] text-white rounded-full font-['Sora'] font-semibold tracking-wide transition-all text-base"
               >
                 Build Your Bowl
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
+              </a>
               <a
                 href="#signature"
                 className="flex items-center justify-center gap-2 px-8 py-4 border border-[#E2BD87]/40 hover:border-[#E2BD87] text-[#E2BD87] rounded-full font-['Sora'] font-semibold tracking-wide transition-all text-base"
