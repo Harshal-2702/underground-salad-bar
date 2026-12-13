@@ -44,9 +44,10 @@ export function MetaPixelConsent() {
         >
           <p className="font-['Sora'] text-sm font-semibold text-[#1F3D2B]">Your privacy choices</p>
           <p className="mt-2 font-['Sora'] text-xs leading-relaxed text-[#1A1209]/70">
-            With your permission, Underground uses Meta Pixel to measure visits and bowl-ordering steps from ads.
-            We send only generic event names and INR order values. We do not send your name, phone number,
-            address, or bowl ingredients. No Instagram messages, likes, comments, or account actions are automated.
+            With your permission, Meta Pixel helps measure visits and bowl-ordering steps from ads. Meta may receive
+            browser or device information, the page you visit, and the event being measured. Our event parameters do not
+            include your name, phone number, address, order notes, customer ID, or bowl ingredients. No Instagram
+            messages, likes, comments, or account actions are automated.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
