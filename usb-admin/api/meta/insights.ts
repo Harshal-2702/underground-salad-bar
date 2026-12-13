@@ -244,7 +244,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const clicks = total("clicks");
     const linkClicks = total("linkClicks");
     const purchases = total("purchases");
-    const purchaseAmount = total("purchaseValue");
+    const totalPurchaseValue = total("purchaseValue");
 
     return send(res, 200, {
       account: {
@@ -260,10 +260,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         clicks,
         linkClicks,
         purchases,
-        purchaseValue: purchaseAmount,
+        purchaseValue: totalPurchaseValue,
         ctr: impressions > 0 ? (clicks / impressions) * 100 : 0,
         cpc: clicks > 0 ? spend / clicks : 0,
-        roas: spend > 0 ? purchaseAmount / spend : 0,
+        roas: spend > 0 ? totalPurchaseValue / spend : 0,
       },
       ads,
       hasMore,
