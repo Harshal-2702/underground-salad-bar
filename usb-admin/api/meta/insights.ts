@@ -79,13 +79,21 @@ function numberValue(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function purchaseValue(rows: unknown): number {
+function actionMetric(rows: unknown, actionTypes: string[]): number {
   if (!Array.isArray(rows)) return 0;
-  for (const actionType of PURCHASE_ACTIONS) {
+  for (const actionType of actionTypes) {
     const row = rows.find((item: any) => item?.action_type === actionType);
     if (row) return numberValue((row as any).value);
   }
   return 0;
+}
+
+function purchaseCount(rows: unknown): number {
+  return actionMetric(rows, PURCHASE_ACTIONS);
+}
+
+function purchaseAmount(rows: unknown): number {
+  return actionMetric(rows, PURCHASE_ACTIONS);
 }
 
 async function metaGet(url: URL, token: string): Promise<any> {
@@ -173,7 +181,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       insightsUrl.searchParams.set("fields", [
         "ad_id", "ad_name", "adset_id", "adset_name", "campaign_id", "campaign_name",
         "spend", "impressions", "reach", "clicks", "inline_link_clicks", "ctr", "cpc", "cpm",
-        "actions", "action_values", "purchase_roas", "publisher_platform", "platform_position",
+        "actions", "action_values", "publisher_platform", "platform_position",
       ].join(","));
       if (after) insightsUrl.searchParams.set("after", after);
 
@@ -192,9 +200,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const ads = allRows
       .filter((row) => String(row.publisher_platform ?? "").toLowerCase() === "instagram")
       .map((row) => {
-        const purchases = purchaseValue(row.actions);
-        const reportedPurchaseValue = purchaseValue(row.action_values);
-        const roas = purchaseValue(row.purchase_roas);
+        const purchases = purchaseCount(row.actions);
+        const reportedPurchaseValue = purchaseAmount(row.action_values);
         return {
           adId: String(row.ad_id ?? row.ad_name ?? "unknown"),
           adName: String(row.ad_name ?? ""),
@@ -211,7 +218,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           cpm: numberValue(row.cpm),
           purchases,
           purchaseValue: reportedPurchaseValue,
-          roas,
+          roas: numberValue(row.spend) > 0 ? reportedPurchaseValue / numberValue(row.spend) : 0,
         };
       })
       .sort((a: any, b: any) => b.spend - a.spend);
