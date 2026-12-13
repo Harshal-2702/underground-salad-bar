@@ -5,11 +5,7 @@ const whatsappMessage = encodeURIComponent(
   "Hi Underground! I'd like to build my own bowl."
 );
 
-interface OrderingCTASectionProps {
-  onBuildBowlClick: () => void;
-}
-
-export function OrderingCTASection({ onBuildBowlClick }: OrderingCTASectionProps) {
+export function OrderingCTASection() {
   return (
     <section id="order" className="py-20 sm:py-28 bg-[#E2BD87]">
       <div className="max-w-4xl mx-auto px-5 sm:px-8 lg:px-10 text-center">
@@ -34,13 +30,13 @@ export function OrderingCTASection({ onBuildBowlClick }: OrderingCTASectionProps
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6">
-            <button
-              onClick={onBuildBowlClick}
+            <a
+              href="/quick-order"
               className="group flex items-center justify-center gap-2.5 px-8 py-4 bg-[#1F3D2B] hover:bg-[#162d1f] text-[#E2BD87] rounded-full font-['Sora'] font-semibold tracking-wide transition-all"
             >
               Build Your Bowl
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </button>
+            </a>
             <a
               href={`https://wa.me/918208707976?text=${whatsappMessage}`}
               className="flex items-center justify-center gap-2.5 px-8 py-4 bg-white/50 hover:bg-white/80 text-[#1A1209] rounded-full font-['Sora'] font-semibold tracking-wide transition-all border border-[#1A1209]/10"
