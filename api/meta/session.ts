@@ -13,6 +13,8 @@ function send(res: any, status: number, body: unknown) {
 
 function configured(): boolean {
   return Boolean(
+    process.env.META_AD_ACCOUNT_ID &&
+    process.env.META_ADS_ACCESS_TOKEN &&
     process.env.META_DASHBOARD_PASSWORD &&
     (process.env.META_DASHBOARD_SESSION_SECRET || "").length >= 32
   );
