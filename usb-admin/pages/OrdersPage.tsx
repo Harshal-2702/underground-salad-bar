@@ -519,6 +519,7 @@ type OrdersPageProps = {
   onOpenPurchases: () => void;
   onOpenReports: () => void;
   onOpenNC: () => void;
+  onOpenMetaAds: () => void;
 };
 
 export default function OrdersPage({
@@ -531,6 +532,7 @@ export default function OrdersPage({
   onOpenPurchases,
   onOpenReports,
   onOpenNC,
+  onOpenMetaAds,
 }: OrdersPageProps) {
   const [view, setView] = useState<View>("orders");
   const [ordersData, setOrdersData] = useState<OrdersResponse | null>(null);
@@ -1440,6 +1442,7 @@ export default function OrdersPage({
           <button className="kot-button kot-button-secondary" onClick={onOpenPurchases}>Purchases</button>
           <button className="kot-button kot-button-secondary kot-nc-entry-button" onClick={onOpenNC}>NC Entry</button>
           <button className="kot-button kot-button-secondary" onClick={onOpenReports}>Reports</button>
+          <button className="kot-button kot-button-secondary" onClick={onOpenMetaAds}>Meta Ads</button>
           <button className="kot-button kot-button-secondary" onClick={onOpenMenu}>Menu Manager</button>
           <button className="kot-button kot-button-primary" onClick={() => { setTimingSettingsOpen(false); setView("designer"); setTemplateNotice(""); }}>Design KOT</button>
           <button className="kot-button kot-button-quiet" onClick={() => void onSignOut()}>Sign out</button>
