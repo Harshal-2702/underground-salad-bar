@@ -194,7 +194,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       insightsUrl.searchParams.set("fields", [
         "ad_id", "ad_name", "adset_id", "adset_name", "campaign_id", "campaign_name",
         "spend", "impressions", "reach", "clicks", "inline_link_clicks", "ctr", "cpc", "cpm",
-        "actions", "action_values", "publisher_platform", "platform_position",
+        "actions", "action_values",
       ].join(","));
       if (after) insightsUrl.searchParams.set("after", after);
 
