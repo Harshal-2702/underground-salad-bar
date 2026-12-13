@@ -60,10 +60,11 @@ export function initializeMetaPixel(): boolean {
   }
 
   if (!pixelInitialized) {
-    window.fbq?.("consent", "grant");
     window.fbq?.("init", PIXEL_ID);
     pixelInitialized = true;
   }
+  // Re-grant on every explicit opt-in, including after a previous revocation.
+  window.fbq?.("consent", "grant");
   return true;
 }
 
