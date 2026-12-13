@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, CheckCircle2, Plus, Trash2, X } from "lucide-react";
 import { API_URL } from "../config";
+import { trackMetaEvent } from "../../lib/metaPixel";
 import type { Bowl, BowlItem } from "./BowlBuilder";
 import "./QuickOrderPage.css";
 
@@ -261,6 +262,7 @@ export function QuickOrderPage() {
           setFormError("One of the selected ingredients is no longer on the live menu. Please refresh the menu and build the bowl again.");
           return;
         }
+        if (!editingBowlId) trackMetaEvent("AddToCart", { value: packed.total, currency: "INR" });
         setBowls((current) => editingBowlId ? current.map((bowl) => bowl.id === editingBowlId ? packed : bowl) : [...current, packed]);
         setEditingBowlId(null);setDraftItems([]);setSelectedVeggies([]);setVeggieScoops(0);setFormError("");
         if (shouldOpenCheckout) setIsCheckoutOpen(true);
@@ -426,6 +428,12 @@ export function QuickOrderPage() {
     return Object.keys(next).length === 0;
   };
 
+  useEffect(() => {
+    if (isCheckoutOpen) {
+      trackMetaEvent("InitiateCheckout", { value: estimatedTotal, currency: "INR" });
+    }
+  }, [isCheckoutOpen]);
+
   const placeOrder = async () => {
     setFormError("");
     if (window.location.hostname.endsWith(".vercel.app")) {
@@ -462,6 +470,7 @@ export function QuickOrderPage() {
       if (!Number.isFinite(confirmedTotal) || confirmedTotal < 0) {
         throw new Error("Your order may have been received, but we couldn't read its confirmation. Please contact the kitchen before trying again.");
       }
+      trackMetaEvent("Purchase", { value: confirmedTotal, currency: "INR" });
       setPlacedOrder({
         total: confirmedTotal,
         kotNumber: typeof responseData?.kotNumber === "string" ? responseData.kotNumber : undefined,
