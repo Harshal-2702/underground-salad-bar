@@ -73,7 +73,7 @@ export function grantMetaAnalyticsConsent(): void {
   } catch {
     return;
   }
-  initializeMetaPixel();
+  if (initializeMetaPixel()) window.fbq?.("track", "PageView");
 }
 
 export function denyMetaAnalyticsConsent(): void {
