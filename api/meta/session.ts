@@ -2,6 +2,9 @@ declare const process: { env: Record<string, string | undefined> };
 
 const COOKIE_NAME = "usb_meta_dashboard_session";
 const SESSION_SECONDS = 6 * 60 * 60;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 5;
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function send(res: any, status: number, body: unknown) {
   res.statusCode = status;
@@ -92,9 +95,20 @@ export default async function handler(req: any, res: any) {
     }
     const supplied = typeof body?.password === "string" ? body.password : "";
     const expected = process.env.META_DASHBOARD_PASSWORD || "";
+    const forwarded = req.headers?.["x-forwarded-for"];
+    const ip = (typeof forwarded === "string" ? forwarded.split(",")[0].trim() : "") || "unknown";
+    const now = Date.now();
+    const attempts = loginAttempts.get(ip);
+    if (attempts && attempts.resetAt > now && attempts.count >= LOGIN_MAX_ATTEMPTS) {
+      return send(res, 429, { error: "Too many attempts. Please wait 15 minutes and try again." });
+    }
     if (!supplied || supplied.length > 256 || !(await equalDigest(supplied, expected))) {
+      const currentAttempts = attempts && attempts.resetAt > now ? attempts : { count: 0, resetAt: now + LOGIN_WINDOW_MS };
+      currentAttempts.count += 1;
+      loginAttempts.set(ip, currentAttempts);
       return send(res, 401, { error: "Incorrect dashboard password." });
     }
+    loginAttempts.delete(ip);
 
     const expiry = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
     const payload = "v1." + expiry;
