@@ -9,6 +9,8 @@ import { Cart } from "./components/Cart";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { ShoppingCart } from "lucide-react";
 import { QuickOrderPage } from "./components/QuickOrderPage";
+import { MetaPixelConsent } from "./components/MetaPixelConsent";
+import { trackMetaEvent } from "../lib/metaPixel";
 
 type Page = "home" | "about";
 
@@ -195,6 +197,16 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
 
 
 export default function App() {
-  const path = typeof window === "undefined" ? "/" : window.location.pathname.replace(/\/+$/, "") || "/";
-  return path === "/quick-order" ? <QuickOrderPage /> : <MainWebsite />;
+  const path = typeof window === "undefined" ? "/" : window.location.pathname.replace(/\\/+$/, "") || "/";
+
+  useEffect(() => {
+    trackMetaEvent("PageView");
+  }, [path]);
+
+  return (
+    <>
+      {path === "/quick-order" ? <QuickOrderPage /> : <MainWebsite />}
+      <MetaPixelConsent />
+    </>
+  );
 }
