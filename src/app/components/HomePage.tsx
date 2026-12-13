@@ -19,15 +19,14 @@ interface HomePageProps {
 }
 
 export function HomePage({
-  onBuildBowlClick,
   onAddToCart,
   onAddSubscription,
 }: HomePageProps) {
   return (
     <div className="min-h-screen">
-      <HeroSection onBuildBowlClick={onBuildBowlClick} />
+      <HeroSection />
 
-      <HowItWorksSection onBuildBowlClick={onBuildBowlClick} />
+      <HowItWorksSection />
 
       <PreMadeBowls onAddToCart={onAddToCart} />
 
@@ -41,9 +40,7 @@ export function HomePage({
 
       <SocialProofSection />
 
-      <OrderingCTASection
-        onBuildBowlClick={onBuildBowlClick}
-      />
+      <OrderingCTASection />
     </div>
   );
 }
