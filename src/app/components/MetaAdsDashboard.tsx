@@ -304,7 +304,7 @@ export function MetaAdsDashboard() {
                     </thead>
                     <tbody>
                       {report.campaigns.map((campaign) => (
-                        <tr key={campaign.campaignId} className="border-b border-[#1F3D2B]/5 align-top">
+                        <tr key={campaign.campaignId + ":" + campaign.platform + ":" + campaign.placement} className="border-b border-[#1F3D2B]/5 align-top">
                           <td className="max-w-[210px] py-3 pr-3 font-medium">{campaign.campaignName}</td>
                           <td className="py-3 pr-3 whitespace-nowrap text-xs capitalize">{campaign.platform} / {campaign.placement.replaceAll("_", " ")}</td>
                           <td className="py-3 pr-3 whitespace-nowrap">{money(campaign.spend,currency)}</td>
