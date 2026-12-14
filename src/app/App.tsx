@@ -11,6 +11,7 @@ import { ShoppingCart } from "lucide-react";
 import { QuickOrderPage } from "./components/QuickOrderPage";
 import { MetaPixelConsent } from "./components/MetaPixelConsent";
 import { trackMetaEvent } from "../lib/metaPixel";
+import { trackGoogleEcommerceEvent } from "../lib/googleTagManager";
 
 type Page = "home" | "about";
 
@@ -53,6 +54,10 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
   const handleAddToCart = useCallback((bowl: Bowl) => {
     setCartBowls(prev => [...prev, bowl]);
     trackMetaEvent("AddToCart", { value: bowl.total, currency: "INR" });
+    trackGoogleEcommerceEvent("add_to_cart", {
+      value: bowl.total,
+      items: [{ item_id: "custom_bowl", item_name: "Custom bowl", price: bowl.total, quantity: 1 }],
+    });
   }, []);
   const handleAddSubscription = useCallback((subscription: {
   id: string;
@@ -75,6 +80,10 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
 
   setCartBowls(prev => [...prev, subscriptionItem]);
   trackMetaEvent("AddToCart", { value: subscription.price, currency: "INR" });
+  trackGoogleEcommerceEvent("add_to_cart", {
+    value: subscription.price,
+    items: [{ item_id: "subscription", item_name: "Underground subscription", price: subscription.price, quantity: 1 }],
+  });
   setIsCartOpen(true);
 }, []);
 
