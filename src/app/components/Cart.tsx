@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Bowl, BowlItem } from "./BowlBuilder";
 import { API_URL } from "../config";
 import { trackMetaEvent } from "../../lib/metaPixel";
+import { trackGoogleEcommerceEvent } from "../../lib/googleTagManager";
 
 interface CartProps {
 
@@ -216,6 +217,16 @@ if (!Number.isFinite(serverTotal) || serverTotal < 0) {
 }
 
 trackMetaEvent("Purchase", { value: serverTotal, currency: "INR" });
+trackGoogleEcommerceEvent("purchase", {
+  value: serverTotal,
+  transaction_id: String(responseData?.invoiceNumber ?? responseData?.id ?? ""),
+  items: bowls.map((bowl) => ({
+    item_id: "custom_bowl",
+    item_name: "Custom bowl",
+    price: bowl.total,
+    quantity: 1,
+  })),
+});
 setConfirmedOrderTotal(serverTotal);
 setIsPlacingOrder(false);
 setView("success");
@@ -461,7 +472,19 @@ setView("success");
                     </button>
                   </div>
                   <button
-                    onClick={() => { trackMetaEvent("InitiateCheckout", { value: grandTotal, currency: "INR" }); setView("checkout"); }}
+                    onClick={() => {
+                      trackMetaEvent("InitiateCheckout", { value: grandTotal, currency: "INR" });
+                      trackGoogleEcommerceEvent("begin_checkout", {
+                        value: grandTotal,
+                        items: bowls.map((bowl) => ({
+                          item_id: "custom_bowl",
+                          item_name: "Custom bowl",
+                          price: bowl.total,
+                          quantity: 1,
+                        })),
+                      });
+                      setView("checkout");
+                    }}
                     className="w-full flex items-center justify-center gap-2 py-4 bg-[#E98A15] hover:bg-[#D07A0E] text-white rounded-full font-['Sora'] font-semibold tracking-wide transition-colors"
                   >
                     Proceed to Checkout
