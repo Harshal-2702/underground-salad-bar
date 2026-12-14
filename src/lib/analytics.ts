@@ -1,3 +1,9 @@
 import ReactGA from "react-ga4";
 
-ReactGA.initialize("G-C6DW5BLYCZ");
+let initialized = false;
+
+export function initializeGoogleAnalytics(): void {
+  if (initialized) return;
+  ReactGA.initialize("G-C6DW5BLYCZ");
+  initialized = true;
+}
