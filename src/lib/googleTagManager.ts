@@ -24,6 +24,7 @@ declare global {
 }
 
 let consentInitialized = false;
+let analyticsConsentGranted = false;
 
 function hasAnalyticsConsent(): boolean {
   try {
@@ -57,13 +58,17 @@ export function initializeGoogleTagManager(): boolean {
       ad_user_data: "denied",
       ad_personalization: "denied",
     });
+    consentInitialized = true;
+  }
+
+  if (!analyticsConsentGranted) {
     window.gtag?.("consent", "update", {
       analytics_storage: "granted",
       ad_storage: "denied",
       ad_user_data: "denied",
       ad_personalization: "denied",
     });
-    consentInitialized = true;
+    analyticsConsentGranted = true;
   }
 
   if (!document.getElementById("usb-google-tag-manager")) {
@@ -87,6 +92,7 @@ export function revokeGoogleAnalyticsConsent(): void {
     ad_user_data: "denied",
     ad_personalization: "denied",
   });
+  analyticsConsentGranted = false;
 }
 
 export function trackGoogleEcommerceEvent(
