@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, CheckCircle2, Plus, Trash2, X } from "lucide-react";
 import { API_URL } from "../config";
 import { trackMetaEvent } from "../../lib/metaPixel";
+import { trackGoogleEcommerceEvent } from "../../lib/googleTagManager";
 import type { Bowl, BowlItem } from "./BowlBuilder";
 import "./QuickOrderPage.css";
 
@@ -262,7 +263,13 @@ export function QuickOrderPage() {
           setFormError("One of the selected ingredients is no longer on the live menu. Please refresh the menu and build the bowl again.");
           return;
         }
-        if (!editingBowlId) trackMetaEvent("AddToCart", { value: packed.total, currency: "INR" });
+        if (!editingBowlId) {
+          trackMetaEvent("AddToCart", { value: packed.total, currency: "INR" });
+          trackGoogleEcommerceEvent("add_to_cart", {
+            value: packed.total,
+            items: [{ item_id: "custom_bowl", item_name: "Custom bowl", price: packed.total, quantity: 1 }],
+          });
+        }
         setBowls((current) => editingBowlId ? current.map((bowl) => bowl.id === editingBowlId ? packed : bowl) : [...current, packed]);
         setEditingBowlId(null);setDraftItems([]);setSelectedVeggies([]);setVeggieScoops(0);setFormError("");
         if (shouldOpenCheckout) setIsCheckoutOpen(true);
@@ -431,6 +438,15 @@ export function QuickOrderPage() {
   useEffect(() => {
     if (isCheckoutOpen) {
       trackMetaEvent("InitiateCheckout", { value: estimatedTotal, currency: "INR" });
+      trackGoogleEcommerceEvent("begin_checkout", {
+        value: estimatedTotal,
+        items: bowls.map((bowl) => ({
+          item_id: "custom_bowl",
+          item_name: "Custom bowl",
+          price: bowl.total,
+          quantity: 1,
+        })),
+      });
     }
   }, [isCheckoutOpen]);
 
@@ -471,6 +487,16 @@ export function QuickOrderPage() {
         throw new Error("Your order may have been received, but we couldn't read its confirmation. Please contact the kitchen before trying again.");
       }
       trackMetaEvent("Purchase", { value: confirmedTotal, currency: "INR" });
+      trackGoogleEcommerceEvent("purchase", {
+        value: confirmedTotal,
+        transaction_id: String(responseData?.invoiceNumber ?? responseData?.id ?? ""),
+        items: bowls.map((bowl) => ({
+          item_id: "custom_bowl",
+          item_name: "Custom bowl",
+          price: bowl.total,
+          quantity: 1,
+        })),
+      });
       setPlacedOrder({
         total: confirmedTotal,
         kotNumber: typeof responseData?.kotNumber === "string" ? responseData.kotNumber : undefined,
