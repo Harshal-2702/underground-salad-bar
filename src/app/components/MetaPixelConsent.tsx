@@ -5,6 +5,8 @@ import {
   initializeMetaPixel,
   isMetaPixelConfigured,
 } from "../../lib/metaPixel";
+import { initializeGoogleAnalytics } from "../../lib/analytics";
+import { initializeGoogleTagManager, revokeGoogleAnalyticsConsent } from "../../lib/googleTagManager";
 
 type ConsentChoice = "unknown" | "granted" | "denied";
 
@@ -22,8 +24,15 @@ export function MetaPixelConsent() {
   const [showSettings, setShowSettings] = useState(() => readChoice() === "unknown");
 
   useEffect(() => {
-    if (choice === "granted") initializeMetaPixel();
-    if (choice === "denied") denyMetaAnalyticsConsent();
+    if (choice === "granted") {
+      initializeGoogleTagManager();
+      initializeGoogleAnalytics();
+      initializeMetaPixel();
+    }
+    if (choice === "denied") {
+      revokeGoogleAnalyticsConsent();
+      denyMetaAnalyticsConsent();
+    }
   }, [choice]);
 
   if (!isMetaPixelConfigured()) return null;
@@ -44,10 +53,10 @@ export function MetaPixelConsent() {
         >
           <p className="font-['Sora'] text-sm font-semibold text-[#1F3D2B]">Your privacy choices</p>
           <p className="mt-2 font-['Sora'] text-xs leading-relaxed text-[#1A1209]/70">
-            With your permission, Meta Pixel helps measure visits and bowl-ordering steps from ads. Meta may receive
-            browser or device information, the page you visit, and the event being measured. Our event parameters do not
-            include your name, phone number, address, order notes, customer ID, or bowl ingredients. No Instagram
-            messages, likes, comments, or account actions are automated.
+            With your permission, Google Analytics and Meta Pixel measure website visits and bowl-ordering steps from ads.
+            They may receive browser or device information, the page visited, the event, and generic order value in INR.
+            We do not send your name, phone number, delivery address, order notes, customer ID, or ingredient choices.
+            Google advertising storage and personalised-ad signals remain disabled in this setup.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
