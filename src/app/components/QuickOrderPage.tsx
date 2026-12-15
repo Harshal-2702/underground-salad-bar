@@ -226,7 +226,15 @@ export function QuickOrderPage() {
     for (const category of categories) {
       const selected = items.filter((item) => item.category === category.id);
       if (category.maxSelections != null && selected.length > category.maxSelections) return null;
-      if (category.selectionMode === "HALF_SCOOP_PAIR") {
+      if (category.selectionMode === "HALF_SCOOP_PAIR" && category.id === "base") {
+        const quantities = selected.map((item) => item.scoops);
+        const validSingleBase = selected.length === 0 ||
+          (selected.length === 1 && (quantities[0] === 1 || quantities[0] === 2));
+        const validTwoBases = selected.length === 2 &&
+          quantities.every((quantity) => quantity === 0.5 || quantity === 1.5) &&
+          quantities.reduce((sum, quantity) => sum + quantity, 0) <= 2;
+        if (!validSingleBase && !validTwoBases) return null;
+      } else if (category.selectionMode === "HALF_SCOOP_PAIR") {
         const validPair = selected.length <= 2 &&
           (selected.length === 0 ||
             (selected.length === 1 && selected[0].scoops === 1) ||
@@ -526,9 +534,15 @@ export function QuickOrderPage() {
     for (const [category, group] of paired) {
       const names = group.map((item) => item.name).join(", ");
       const isPair = group.length === 2 && group.every((item) => item.scoops === 0.5);
-      if (category === "base" && isPair) {
+      if (category === "base") {
+        const totalScoops = group.reduce((sum, item) => sum + item.scoops, 0);
+        const allocation = group.map((item) =>
+          item.name + " × " + (Number.isInteger(item.scoops) ? String(item.scoops) : item.scoops.toFixed(1)) +
+          " " + (item.scoops === 1 ? "scoop" : "scoops")
+        ).join(" + ");
         const total = group.reduce((sum, item) => sum + item.price * item.scoops, 0);
-        lines.push(names + " (½ scoop each · 1 scoop total · " + formatMoney(total) + ")");
+        lines.push(allocation + " (" + totalScoops + " " + (totalScoops === 1 ? "scoop" : "scoops") +
+          " total · " + formatMoney(total) + ")");
       } else {
         lines.push(isPair
           ? names + " (½ scoop each · 1 scoop total)"
