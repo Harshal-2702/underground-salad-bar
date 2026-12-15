@@ -218,6 +218,7 @@ img{display:block;-webkit-user-drag:none;user-select:none}
 .scoop-controls.visible{display:inline-flex}
 .scoop-controls button{display:grid;place-items:center;width:22px;height:22px;min-height:22px;padding:0;border:0;border-radius:50%;background:var(--g);color:var(--cr);font-size:15px;font-weight:900;line-height:1}
 .scoop-controls .scoop-value{min-width:14px;text-align:center;color:var(--ink);font-size:11px;font-weight:900;font-variant-numeric:tabular-nums}
+.scoop-controls button:disabled{opacity:.35;cursor:not-allowed}
 #bar #pack,#bar #place-order{background:var(--g);color:var(--cr);border-radius:99px;padding:0 18px;min-height:44px;white-space:nowrap;box-shadow:0 3px 0 var(--gd);transition:transform .16s,filter .16s}
 #bar #pack:hover:not(:disabled),#bar #place-order:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.05)}
 #bar #pack:disabled,#bar #place-order:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
