@@ -10,6 +10,103 @@ import {
 } from "./pricing.js";
 
 const bowl = (items: unknown[]) => [{ items }];
+const basePairCatalogue: MenuPricingCatalog = {
+  ...DEFAULT_MENU_CATALOG,
+  categories: DEFAULT_MENU_CATALOG.categories.map((category) =>
+    category.id === "base"
+      ? {
+          ...category,
+          selectionMode: "HALF_SCOOP_PAIR",
+          maxSelections: 2,
+          itemPrices: { ...category.itemPrices, Rice: 45, Wrap: 45, "Brown Rice": 45 },
+        }
+      : category,
+  ),
+};
+
+test("allows one base at one or two scoops with server-calculated pricing", () => {
+  const oneScoop = calculateOrderPricing(
+    bowl([{ name: "Rice", category: "base", scoops: 1 }]),
+    "Aundh",
+    basePairCatalogue,
+  );
+  const twoScoops = calculateOrderPricing(
+    bowl([{ name: "Rice", category: "base", scoops: 2 }]),
+    "Aundh",
+    basePairCatalogue,
+  );
+
+  assert.equal(oneScoop.itemsSubtotal, 45);
+  assert.equal(twoScoops.itemsSubtotal, 90);
+  assert.match(twoScoops.bowls[0].details, /Rice × 2 scoops/);
+});
+
+test("allows two bases at half scoop each and one extra scoop allocated to either base", () => {
+  const halfAndHalf = calculateOrderPricing(
+    bowl([
+      { name: "Rice", category: "base", scoops: 0.5 },
+      { name: "Wrap", category: "base", scoops: 0.5 },
+    ]),
+    "Aundh",
+    basePairCatalogue,
+  );
+  const extraRice = calculateOrderPricing(
+    bowl([
+      { name: "Rice", category: "base", scoops: 1.5 },
+      { name: "Wrap", category: "base", scoops: 0.5 },
+    ]),
+    "Aundh",
+    basePairCatalogue,
+  );
+  const extraWrap = calculateOrderPricing(
+    bowl([
+      { name: "Rice", category: "base", scoops: 0.5 },
+      { name: "Wrap", category: "base", scoops: 1.5 },
+    ]),
+    "Aundh",
+    basePairCatalogue,
+  );
+
+  assert.equal(halfAndHalf.itemsSubtotal, 45);
+  assert.equal(extraRice.itemsSubtotal, 90);
+  assert.equal(extraWrap.itemsSubtotal, 90);
+  assert.match(extraRice.bowls[0].details, /Rice × 1.5 scoops/);
+  assert.match(extraRice.bowls[0].details, /Wrap × 0.5 scoops/);
+  assert.match(extraWrap.bowls[0].details, /Rice × 0.5 scoops/);
+  assert.match(extraWrap.bowls[0].details, /Wrap × 1.5 scoops/);
+});
+
+test("rejects base allocations above two scoops or outside the supported scoop steps", () => {
+  const invalidAllocations = [
+    [{ name: "Rice", category: "base", scoops: 0.5 }],
+    [{ name: "Rice", category: "base", scoops: 2.5 }],
+    [
+      { name: "Rice", category: "base", scoops: 1 },
+      { name: "Wrap", category: "base", scoops: 1 },
+    ],
+    [
+      { name: "Rice", category: "base", scoops: 1.5 },
+      { name: "Wrap", category: "base", scoops: 1.5 },
+    ],
+    [
+      { name: "Rice", category: "base", scoops: 1 },
+      { name: "Wrap", category: "base", scoops: 0.5 },
+    ],
+    [
+      { name: "Rice", category: "base", scoops: 0.5 },
+      { name: "Wrap", category: "base", scoops: 0.5 },
+      { name: "Brown Rice", category: "base", scoops: 0.5 },
+    ],
+  ];
+
+  for (const allocation of invalidAllocations) {
+    assert.throws(
+      () => calculateOrderPricing(bowl(allocation), "Aundh", basePairCatalogue),
+      PricingValidationError,
+    );
+  }
+});
+
 
 test("prices every final Base item individually and ignores client-submitted prices", () => {
   const expected = {
