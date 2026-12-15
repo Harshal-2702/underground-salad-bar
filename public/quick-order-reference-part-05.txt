@@ -73,31 +73,37 @@ function render(hide){
   $$('#cups .dcup[data-new] .lvl').forEach(l=>l.style.transform='translateY(46px)');
   z.innerHTML='';
   sc.classList.toggle('side',S.top.includes('lettuce')&&hide!=='lettuce');
+  const mobileTicket=document.documentElement.classList.contains('port');
   const ticketText=value=>String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   const ticketMoney=value=>Number.isInteger(value)?String(value):value.toFixed(1);
   const rows=[];
   const ticketLine=(id,label)=>{
     const qty=Number(S.scoops?.[id]||1),unit=Number(ALL[id]?.apiPrice??PRICE[id]??0),total=unit*qty;
     const qtyLabel=Number.isInteger(qty)?String(qty):qty.toFixed(1);
+    const amount=Number.isInteger(total)?String(total):total.toFixed(1);
+    if(!mobileTicket)return label+' × '+qtyLabel+' — ₹'+amount;
     const detail=ALL[id]?.cat==='sauce'?'Dressing':qtyLabel+' '+(qty===1?'scoop':'scoops');
-    return '<li class="ticket-entry"><div class="ticket-line"><span class="ticket-name">'+ticketText(label)+'</span><span class="ticket-price">₹'+ticketMoney(total)+'</span></div><div class="ticket-meta">'+ticketText(detail)+'</div></li>';
+    return '<li class="ticket-entry"><div class="ticket-line"><span class="ticket-name">'+ticketText(label)+'</span><span class="ticket-price">₹'+amount+'</span></div><div class="ticket-meta">'+ticketText(detail)+'</div></li>';
   };
   const baseIds=[S.base,S.baseSecond].filter(Boolean);
   if(baseIds.length){
     const totalScoops=baseIds.reduce((sum,id)=>sum+Number(S.scoops?.[id]??1),0);
+    const baseLines=baseIds.map(id=>{const qty=Number(S.scoops?.[id]??1);return ALL[id].name+' × '+(Number.isInteger(qty)?String(qty):qty.toFixed(1))+' '+(qty===1?'scoop':'scoops')}).join(' + ');
     const total=baseIds.reduce((sum,id)=>sum+Number(ALL[id]?.apiPrice??PRICE[id]??0)*Number(S.scoops?.[id]??1),0);
     const totalLabel=Number.isInteger(totalScoops)?String(totalScoops):totalScoops.toFixed(1);
     const amountLabel=Number.isInteger(total)?String(total):total.toFixed(2);
-    const baseItems=baseIds.map(id=>{
-      const qty=Number(S.scoops?.[id]??1),qtyLabel=Number.isInteger(qty)?String(qty):qty.toFixed(1);
-      return '<div class="ticket-line ticket-base-item"><span class="ticket-name">'+ticketText(ALL[id].name)+'</span><span class="ticket-qty">'+ticketText(qtyLabel+' '+(qty===1?'scoop':'scoops'))+'</span></div>';
-    }).join('');
-    rows.push('<li class="ticket-entry ticket-base"><div class="ticket-base-items">'+baseItems+'</div><div class="ticket-line ticket-total"><span class="ticket-meta">Base total · '+ticketText(totalLabel+' '+(totalScoops===1?'scoop':'scoops'))+'</span><span class="ticket-price">₹'+ticketText(amountLabel)+'</span></div></li>');
+    if(mobileTicket){
+      const baseItems=baseIds.map(id=>{
+        const qty=Number(S.scoops?.[id]??1),qtyLabel=Number.isInteger(qty)?String(qty):qty.toFixed(1);
+        return '<div class="ticket-line ticket-base-item"><span class="ticket-name">'+ticketText(ALL[id].name)+'</span><span class="ticket-qty">'+ticketText(qtyLabel+' '+(qty===1?'scoop':'scoops'))+'</span></div>';
+      }).join('');
+      rows.push('<li class="ticket-entry ticket-base"><div class="ticket-base-items">'+baseItems+'</div><div class="ticket-line ticket-total"><span class="ticket-meta">Base total · '+ticketText(totalLabel+' '+(totalScoops===1?'scoop':'scoops'))+'</span><span class="ticket-price">₹'+ticketText(amountLabel)+'</span></div></li>');
+    }else rows.push(baseLines+' ('+totalLabel+' '+(totalScoops===1?'scoop':'scoops')+' total) — ₹'+amountLabel);
   }
   S.fill.forEach(i=>rows.push(ticketLine(i,nm(ALL[i]))));
   S.sauce.forEach(i=>rows.push(ticketLine(i,ALL[i].name+' dressing')));
   S.top.forEach(i=>rows.push(ticketLine(i,i==='lettuce'?'Lettuce (side)':ALL[i].name)));
-  $('#clist').innerHTML=rows.length?rows.join(''):'<li class="ticket-empty">Fresh ingredients.<br>Built by you.</li>';
+  $('#clist').innerHTML=rows.length?(mobileTicket?rows.join(''):rows.map(r=>'<li>'+ticketText(r)+'</li>').join('')):'<li class="ticket-empty">Fresh ingredients.<br>Built by you.</li>';
   $$('.pick').forEach(p=>{const id=p.dataset.id,on=S.base===id||S.baseSecond===id||S.fill.includes(id)||S.sauce.includes(id)||S.top.includes(id);p.classList.toggle('sel',on);p.setAttribute('aria-pressed',on)});
   $$('.scoop-controls').forEach(el=>{const id=el.dataset.scoopControls,qty=Number(S.scoops?.[id]||0);el.classList.toggle('visible',qty>0);const value=el.querySelector('.scoop-value');if(value)value.textContent=Number.isInteger(qty)?String(qty):qty.toFixed(1);const item=ALL[id];if(item?.cat==='base'){const baseIds=[S.base,S.baseSecond].filter(Boolean),baseTotal=baseIds.reduce((sum,baseId)=>sum+Number(S.scoops?.[baseId]??1),0),minimum=baseIds.length===2?0.5:1;const minus=el.querySelector('[data-scoop-action="-1"]'),plus=el.querySelector('[data-scoop-action="1"]');if(minus)minus.disabled=qty<=minimum;if(plus)plus.disabled=baseTotal>=2;}});
   const done=[!!S.base,S.fill.length>0,S.sauce.length>0,S.top.length>0],now=done.indexOf(false);
