@@ -202,6 +202,7 @@ function priceOneBowl(input: unknown, index: number, catalogue: MenuPricingCatal
   let bowlTotal = 0;
   let bowlName = "Build Your Own Bowl";
   const details: string[] = [];
+  const baseScoops: number[] = [];
 
   for (const rawItem of input.items) {
     if (!isRecord(rawItem)) {
@@ -258,6 +259,7 @@ function priceOneBowl(input: unknown, index: number, catalogue: MenuPricingCatal
     const scoops = isSignature
       ? rawItem.scoops as number
       : validateScoops(categoryConfig!, rawItem.scoops, expectedName);
+    if (category === "base") baseScoops.push(scoops);
     const uniqueKey = category + ":" + expectedName;
     if (seenItems.has(uniqueKey)) {
       throw new PricingValidationError("Repeated ingredient selection: " + expectedName + ".");
@@ -276,9 +278,25 @@ function priceOneBowl(input: unknown, index: number, catalogue: MenuPricingCatal
     const lineTotal = money(unitPrice * scoops);
     bowlTotal = money(bowlTotal + lineTotal);
 
-    const scoopLabel = scoops === 1 ? "" : " x" + scoops;
+    const scoopLabel = category === "base"
+      ? " × " + scoops + (scoops === 1 ? " scoop" : " scoops")
+      : scoops === 1 ? "" : " x" + scoops;
     const veggieLabel = isVeggieScoop ? " (" + (veggieSelection as string[]).join(", ") + ")" : "";
     details.push(category.toUpperCase() + ": " + expectedName + scoopLabel + veggieLabel);
+  }
+
+  if (baseScoops.length > 2) {
+    throw new PricingValidationError("A bowl can include no more than 2 different bases.");
+  }
+  if (baseScoops.length === 1 && baseScoops[0] !== 1 && baseScoops[0] !== 2) {
+    throw new PricingValidationError("Choose either 1 or 2 whole scoops when selecting one base.");
+  }
+  if (baseScoops.length === 2) {
+    const validPairQuantities = baseScoops.every((quantity) => quantity === 0.5 || quantity === 1.5);
+    const totalBaseScoops = baseScoops.reduce((sum, quantity) => sum + quantity, 0);
+    if (!validPairQuantities || totalBaseScoops > 2) {
+      throw new PricingValidationError("Two bases must start at ½ scoop each, with no more than 2 base scoops combined.");
+    }
   }
 
   return { bowlName, quantity: 1, price: bowlTotal, details: details.join("\n") };
