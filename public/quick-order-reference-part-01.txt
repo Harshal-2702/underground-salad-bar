@@ -115,6 +115,17 @@ img{display:block;-webkit-user-drag:none;user-select:none}
 .card .mk{color:var(--c);font-size:22px;line-height:1}
 .card ul{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px;line-height:1.3}
 .card li{border-bottom:1px dashed #0003;padding:2px 0}
+.port .card .ticket-entry{border-bottom:0;padding:4px 0}
+.port .card .ticket-entry+.ticket-entry{border-top:1px dotted #b9aa97}
+.port .card .ticket-line{display:flex;align-items:baseline;justify-content:space-between;gap:5px;min-width:0}
+.port .card .ticket-name{color:#1f6b52;font-weight:700;overflow-wrap:anywhere}
+.port .card .ticket-price{color:#c85d46;font-weight:700;white-space:nowrap;flex:none}
+.port .card .ticket-meta{display:block;color:#77827a;font-size:inherit;line-height:1.2;margin-top:1px}
+.port .card .ticket-base-item+.ticket-base-item{border-top:1px dotted #c8b9a8;padding-top:3px;margin-top:3px}
+.port .card .ticket-qty{color:#77827a;white-space:nowrap;flex:none}
+.port .card .ticket-total{border-top:1px dotted #b9aa97;padding-top:4px;margin-top:4px}
+.port .card .ticket-total .ticket-meta{margin:0;font-weight:600}
+.port .card .ticket-empty{color:#77827a;border:0}
 .card img{position:absolute;right:10px;bottom:8px;width:54px}
 #caption{left:50px;top:488px;width:470px;text-align:center}
 #caption span{display:inline-block;background:var(--cr);border-radius:99px;padding:4px 14px;font-weight:700;font-size:14px;box-shadow:0 3px 0 #e6d6c0}
