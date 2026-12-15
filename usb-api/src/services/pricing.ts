@@ -259,7 +259,7 @@ function priceOneBowl(input: unknown, index: number, catalogue: MenuPricingCatal
     const scoops = isSignature
       ? rawItem.scoops as number
       : validateScoops(categoryConfig!, rawItem.scoops, expectedName);
-    if (category === "base") baseScoops.push(scoops);
+    if (category === "base" && categoryConfig?.selectionMode === "HALF_SCOOP_PAIR") baseScoops.push(scoops);
     const uniqueKey = category + ":" + expectedName;
     if (seenItems.has(uniqueKey)) {
       throw new PricingValidationError("Repeated ingredient selection: " + expectedName + ".");
