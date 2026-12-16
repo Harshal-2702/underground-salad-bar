@@ -23,7 +23,7 @@ export function Header({ currentPage, onNavigate, cartItemCount, onCartClick }: 
           >
             <div className="w-14 h-14 flex items-center justify-center">
               <img
-                src="/underground-logo.png"
+                src="/underground-brandmark.png"
                 alt="Underground Salad Bar"
                 className="w-14 h-14 object-contain"
               />
