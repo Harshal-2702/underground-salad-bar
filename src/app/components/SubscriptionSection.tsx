@@ -50,7 +50,7 @@ const plans = [
     tag: "Flexible",
     tagBg: "#B36235",
     perks: [
-      "7 meals per month",
+      "7 meals",
       "Standard delivery",
       "WhatsApp support line",
     ],
