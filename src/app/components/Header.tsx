@@ -21,8 +21,12 @@ export function Header({ currentPage, onNavigate, cartItemCount, onCartClick }: 
             onClick={() => { onNavigate("home"); setMobileOpen(false); }}
             className="flex items-center gap-3.5 group"
           >
-            <div className="w-11 h-11 rounded-xl bg-[#1F3D2B] flex items-center justify-center shadow-sm">
-              <span className="text-[#E2BD87] font-['Anton'] text-base tracking-wider">USB</span>
+            <div className="w-11 h-11 flex items-center justify-center">
+              <img
+                src="/underground-logo.png"
+                alt="Underground Salad Bar"
+                className="w-11 h-11 object-contain"
+              />
             </div>
             <div className="hidden sm:block">
               <span className="font-['Anton'] text-[#1F3D2B] text-2xl tracking-wide uppercase leading-none block">
