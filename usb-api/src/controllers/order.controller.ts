@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { OrderStatus, Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { calculateOrderPricing, PricingValidationError } from "../services/pricing.js";
+import { getPublicMenuCatalog } from "../services/menu.service.js";
 import { sendTelegramMessage } from "../services/telegram.service.js";
 import { createOrderDeliverySnapshot } from "../services/order-delivery.js";
 import {
@@ -46,7 +47,8 @@ export async function createOrder(req: Request, res: Response) {
 
     // All ingredient prices, bowl totals, delivery charges and final totals are
     // recalculated from the server-owned catalogue. Client prices/totals are ignored.
-    const pricing = calculateOrderPricing(bowls, area.trim());
+    const catalogue = await getPublicMenuCatalog();
+    const pricing = calculateOrderPricing(bowls, area.trim(), catalogue);
     const deliverySnapshot = createOrderDeliverySnapshot({ customerName, phone, address, area });
     const businessDate = getIndiaBusinessDate();
     const invoiceNumber = `USB-${Date.now()}`;

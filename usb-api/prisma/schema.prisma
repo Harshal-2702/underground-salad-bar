@@ -569,3 +569,173 @@ model LeftoverInventoryLine {
   @@index([ingredientId])
   @@index([baseUnitId])
 }
+
+
+model ReportEmailPreference {
+  id             String   @id @default("default") @db.VarChar(40)
+  recipientEmail String   @db.VarChar(255)
+  deliveryTime   String   @db.VarChar(5)
+  selectedReports Json    @db.JsonB
+  timeZone       String   @default("Asia/Kolkata") @db.VarChar(64)
+  isEnabled      Boolean  @default(false)
+  updatedByEmail String?  @db.VarChar(255)
+  createdAt      DateTime @default(now()) @db.Timestamp(3)
+  updatedAt      DateTime @updatedAt @db.Timestamp(3)
+
+  @@index([isEnabled, deliveryTime])
+}
+
+
+enum NCConsumerType {
+  STAFF
+  OWNER
+  GUEST
+  VENDOR
+  PARTNER
+  OTHER
+}
+
+enum NCPurpose {
+  STAFF_MEAL
+  MANAGEMENT
+  GUEST_COMPLIMENTARY
+  VENDOR_PARTNER
+  TASTING_QC
+  TRAINING
+  OTHER
+}
+
+enum NCMode {
+  PREPARE_NOW
+  ALREADY_CONSUMED
+}
+
+enum NCStatus {
+  QUEUED
+  PREPARING
+  READY
+  COMPLETED
+  VOIDED
+}
+
+model NCDailySequence {
+  businessDate DateTime @id @db.Date
+  lastSequence Int
+  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamp(3)
+}
+
+model NCConsumptionEntry {
+  id               String          @id @default(cuid())
+  reference        String          @unique @db.VarChar(40)
+  businessDate     DateTime        @db.Date
+  sequence         Int
+  purpose          NCPurpose
+  mode             NCMode
+  status           NCStatus        @default(QUEUED)
+  consumerType     NCConsumerType
+  consumerName     String          @db.VarChar(120)
+  notes            String?         @db.Text
+  recordedByEmail  String          @db.VarChar(255)
+  completedAt      DateTime?       @db.Timestamp(3)
+  voidedAt         DateTime?       @db.Timestamp(3)
+  voidedByEmail    String?         @db.VarChar(255)
+  voidReason       String?         @db.VarChar(500)
+  menuValue        Decimal         @db.Decimal(18, 2)
+  createdAt        DateTime        @default(now()) @db.Timestamp(3)
+  updatedAt        DateTime        @updatedAt @db.Timestamp(3)
+
+  items NCConsumptionItem[]
+
+  @@unique([businessDate, sequence])
+  @@index([businessDate, status])
+  @@index([consumerName, businessDate])
+  @@index([recordedByEmail, businessDate])
+  @@index([purpose, businessDate])
+}
+
+model NCConsumptionItem {
+  id                    String   @id @default(cuid())
+  entryId               String
+  categoryIdSnapshot    String   @db.VarChar(40)
+  categoryNameSnapshot  String   @db.VarChar(80)
+  itemNameSnapshot      String   @db.VarChar(120)
+  scoops                Decimal  @db.Decimal(18, 3)
+  unitPriceSnapshot     Decimal  @db.Decimal(18, 2)
+  lineValue             Decimal  @db.Decimal(18, 2)
+  selectedOptions       Json?    @db.JsonB
+  sortOrder             Int      @default(0)
+  createdAt             DateTime @default(now()) @db.Timestamp(3)
+
+  entry NCConsumptionEntry @relation(fields: [entryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([entryId, sortOrder])
+  @@index([itemNameSnapshot])
+  @@index([categoryIdSnapshot])
+}
+
+enum MenuPricingMode {
+  CATEGORY_SCOOP
+  ITEM_SCOOP
+  FIXED_ITEM
+}
+
+enum MenuSelectionMode {
+  STANDARD
+  VEGETABLE_MIX
+  HALF_SCOOP_PAIR
+  FIXED_ITEM
+}
+
+model MenuCategory {
+  id             String            @id @default(cuid())
+  code           String            @unique @db.VarChar(40)
+  name           String            @db.VarChar(100)
+  subtitle       String            @default("") @db.VarChar(180)
+  note           String?           @db.VarChar(255)
+  pricingMode    MenuPricingMode   @default(CATEGORY_SCOOP)
+  selectionMode  MenuSelectionMode @default(STANDARD)
+  pricePerScoop  Decimal?          @db.Decimal(10, 2)
+  maxSelections  Int?
+  isActive       Boolean           @default(true)
+  sortOrder      Int               @default(0)
+  createdAt      DateTime          @default(now()) @db.Timestamp(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamp(3)
+
+  items MenuItem[]
+
+  @@index([isActive, sortOrder])
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  categoryId  String
+  name        String   @db.VarChar(120)
+  price       Decimal? @db.Decimal(10, 2)
+  tagline     String?  @db.VarChar(180)
+  description String?  @db.Text
+  tag         String?  @db.VarChar(60)
+  tagColor    String?  @db.VarChar(20)
+  accentColor String?  @db.VarChar(20)
+  imageUrl    String?  @db.VarChar(2048)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamp(3)
+  updatedAt   DateTime @updatedAt @db.Timestamp(3)
+
+  category MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([categoryId, name])
+  @@index([categoryId, isActive, sortOrder])
+}
+
+model MenuDeliveryArea {
+  id             String   @id @default(cuid())
+  name           String   @unique @db.VarChar(100)
+  deliveryCharge Decimal  @db.Decimal(10, 2)
+  isActive       Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamp(3)
+  updatedAt      DateTime @updatedAt @db.Timestamp(3)
+
+  @@index([isActive, sortOrder])
+}

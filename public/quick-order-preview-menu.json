@@ -1,0 +1,171 @@
+{
+  "categories": [
+    {
+      "id": "base",
+      "name": "Base",
+      "subtitle": "Choose your bowl foundation",
+      "pricePerScoop": 0,
+      "pricingMode": "ITEM_SCOOP",
+      "selectionMode": "HALF_SCOOP_PAIR",
+      "maxSelections": 2,
+      "items": [
+        "Rice",
+        "Brown Rice",
+        "Wrap",
+        "Sub",
+        "Wheat Pasta"
+      ],
+      "itemPrices": {
+        "Rice": 45,
+        "Brown Rice": 45,
+        "Wrap": 45,
+        "Sub": 45,
+        "Wheat Pasta": 45
+      }
+    },
+    {
+      "id": "protein",
+      "name": "Protein",
+      "subtitle": "Pick your protein",
+      "pricePerScoop": 0,
+      "pricingMode": "ITEM_SCOOP",
+      "selectionMode": "STANDARD",
+      "maxSelections": 2,
+      "items": [
+        "Chipotle Chicken",
+        "Chipotle Paneer",
+        "Soya",
+        "Roasted Chicken",
+        "Roasted Paneer"
+      ],
+      "itemPrices": {
+        "Chipotle Chicken": 60,
+        "Chipotle Paneer": 60,
+        "Soya": 60,
+        "Roasted Chicken": 60,
+        "Roasted Paneer": 60
+      }
+    },
+    {
+      "id": "dressing",
+      "name": "Dressing",
+      "subtitle": "Choose your dressing",
+      "pricePerScoop": 0,
+      "pricingMode": "ITEM_SCOOP",
+      "selectionMode": "STANDARD",
+      "maxSelections": 5,
+      "items": [
+        "Chipotle",
+        "Pesto",
+        "Makhani",
+        "Paprika",
+        "Hung Curd Garlic"
+      ],
+      "itemPrices": {
+        "Chipotle": 60,
+        "Pesto": 60,
+        "Makhani": 60,
+        "Paprika": 60,
+        "Hung Curd Garlic": 60
+      }
+    },
+    {
+      "id": "veggies",
+      "name": "Veggies",
+      "subtitle": "Fresh toppings · choose up to two",
+      "pricePerScoop": 0,
+      "pricingMode": "ITEM_SCOOP",
+      "selectionMode": "HALF_SCOOP_PAIR",
+      "maxSelections": 2,
+      "items": [
+        "Pickled",
+        "Greens",
+        "Roasted"
+      ],
+      "itemPrices": {
+        "Pickled": 40,
+        "Greens": 40,
+        "Roasted": 40
+      }
+    },
+    {
+      "id": "beans",
+      "name": "Beans",
+      "subtitle": "Choose one or mix both",
+      "pricePerScoop": 0,
+      "pricingMode": "ITEM_SCOOP",
+      "selectionMode": "HALF_SCOOP_PAIR",
+      "maxSelections": 2,
+      "items": [
+        "Chickpeas",
+        "Kidney Beans"
+      ],
+      "itemPrices": {
+        "Chickpeas": 25,
+        "Kidney Beans": 25
+      }
+    }
+  ],
+  "deliveryAreas": [
+    {
+      "name": "Shivajinagar",
+      "deliveryCharge": 0
+    },
+    {
+      "name": "Aundh",
+      "deliveryCharge": 0
+    },
+    {
+      "name": "Baner",
+      "deliveryCharge": 0
+    },
+    {
+      "name": "Balewadi",
+      "deliveryCharge": 0
+    },
+    {
+      "name": "Pashan",
+      "deliveryCharge": 0
+    },
+    {
+      "name": "Pimple Saudagar",
+      "deliveryCharge": 0
+    },
+    {
+      "name": "Pimple Nilakh",
+      "deliveryCharge": 0
+    },
+    {
+      "name": "Bopodi",
+      "deliveryCharge": 0
+    },
+    {
+      "name": "Pune University",
+      "deliveryCharge": 0
+    },
+    {
+      "name": "Camp",
+      "deliveryCharge": 50
+    },
+    {
+      "name": "Sus Road",
+      "deliveryCharge": 50
+    },
+    {
+      "name": "Wakad",
+      "deliveryCharge": 50
+    },
+    {
+      "name": "Khadki",
+      "deliveryCharge": 50
+    },
+    {
+      "name": "Wakdewadi",
+      "deliveryCharge": 50
+    },
+    {
+      "name": "Other",
+      "deliveryCharge": 60
+    }
+  ]
+}

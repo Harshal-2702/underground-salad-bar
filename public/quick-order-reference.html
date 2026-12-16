@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Underground — Build Your Bowl</title><style>html,body{margin:0;min-height:100%;background:#d7d9da}body{font:700 14px Arial,sans-serif;color:#164e3c}#loading{display:grid;place-items:center;min-height:100vh}</style></head><body><div id="loading">Loading the Underground bowl builder…</div><script>
+(async function(){
+ const paths=[1,2,3,4,5].map(n=>'/quick-order-reference-part-'+String(n).padStart(2,'0')+'.txt');
+ const responses=await Promise.all(paths.map(path=>fetch(path,{cache:'no-store'})));
+ if(responses.some(response=>!response.ok))throw new Error('A builder source file could not be loaded.');
+ const pieces=await Promise.all(responses.map(response=>response.text()));
+ let html=pieces.join('');
+ const fixes=[
+  [
+   "if(n.includes('sub')||n.includes('wrap'))return'subroll';",
+   "if(n.includes('sub'))return'subroll';if(n.includes('wrap'))return'wrap';"
+  ],
+  [
+   "return{id,name,sub:'',cat:group,img:asset,src:IMG[asset+'.webp']||IMG['white.webp'],lab:[.48,.82],",
+   "return{id,name,sub:'',isRoll:group==='base'&&/(?:^|[^a-z0-9])(?:wrap|sub)(?:$|[^a-z0-9])/i.test(name),cat:group,img:asset,src:category.itemImages?.[name]||IMG[asset+'.webp']||(group==='base'&&asset==='wrap'?'/wrap-placeholder.svg':IMG['white.webp']),lab:[.48,.82],"
+  ],
+  [
+   "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}",
+   "function qoUseStatic(group){return REF_FALLBACK[group].map(x=>({...x,isRoll:group==='base'&&x.id==='sub',apiCategoryId:null,apiName:null,apiSelectionMode:null,apiPricingMode:null,apiMaxSelections:null,apiPrice:null}))}"
+  ],
+  ["const isSub=()=>S.base==='sub';","const isSub=()=>Boolean(ALL[S.base]?.isRoll);"],
+  ["if(it.id==='sub'){render();settle($('#roll'))}","if(it.isRoll){render();settle($('#roll'))}"],
+  [
+   "const h=port?Math.max(window.innerHeight,document.documentElement.scrollHeight,document.body.scrollHeight):window.innerHeight;",
+   "const h=port?Math.max(window.innerHeight,document.getElementById('stage')?.scrollHeight||0):window.innerHeight;"
+  ],
+  [".port #stage{display:flex;flex-direction:column;padding-bottom:100px}",".port #stage{display:flex;flex-direction:column;padding-bottom:0}"]
+ ];
+ for(const [before,after] of fixes){
+  if(!html.includes(before))throw new Error('Expected original bowl-builder rule was not found: '+before.slice(0,60));
+  html=html.replace(before,after);
+ }
+ html=html.replace('</body>','<script src="/quick-order-interaction-queue.js"><\/script></body>');
+ const parsed=new DOMParser().parseFromString(html,'text/html');
+ document.title=parsed.title;
+ document.documentElement.lang=parsed.documentElement.lang||'en';
+ document.head.replaceChildren(...Array.from(parsed.head.childNodes).map(node=>node.cloneNode(true)));
+ document.body.replaceChildren();
+ for(const node of Array.from(parsed.body.childNodes)){
+  if(node.nodeName!=='SCRIPT'){
+   document.body.appendChild(node.cloneNode(true));
+   continue;
+  }
+  const script=document.createElement('script');
+  for(const attribute of Array.from(node.attributes))script.setAttribute(attribute.name,attribute.value);
+  if(script.src){
+   await new Promise((resolve,reject)=>{
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('A bowl-builder script could not be loaded.'));
+    document.body.appendChild(script);
+   });
+  }else{
+   script.textContent=node.textContent||'';
+   document.body.appendChild(script);
+  }
+ }
+})().catch(error=>{document.getElementById('loading').textContent='The bowl builder could not load. Please refresh and try again.';console.error(error)});
+</script></body></html>

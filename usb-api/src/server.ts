@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import orderRoutes from "./routes/order.routes.js";
+import menuRouter from "./routes/menu.routes.js";
+import menuAdminRouter from "./routes/menu-admin.routes.js";
 import {
   ingredientRouter,
   unitRouter,
@@ -13,6 +15,8 @@ import kotRoutes from "./routes/kot.routes.js";
 import { inventoryCategoryRouter } from "./routes/inventory-category.routes.js";
 import { purchaseRouter } from "./routes/purchase.routes.js";
 import { leftoverInventoryRouter } from "./routes/leftover-inventory.routes.js";
+import reportsRouter from "./routes/reports.routes.js";
+import ncRouter from "./routes/nc.routes.js";
 
 const app = express();
 
@@ -61,8 +65,12 @@ app.use(
         return callback(null, false);
       }
 
+      // The customer apex domain is now served by the Quick Order Vercel project.
+      // Keep this exact-origin exception narrow; do not allow arbitrary subdomains.
       const allowed =
-        allowedOrigins.has(origin) || isTrustedAdminPreviewOrigin(origin);
+        allowedOrigins.has(origin) ||
+        origin === "https://undergroundsaladbar.in" ||
+        isTrustedAdminPreviewOrigin(origin);
 
       callback(null, allowed);
     },
@@ -83,6 +91,8 @@ app.get("/health", (_req, res) => {
 });
 
 // Public customer checkout; staff order endpoints require authentication.
+app.use("/menu", menuRouter);
+app.use("/menu-admin", menuAdminRouter);
 app.use("/orders", orderRoutes);
 
 // Staff-only ingredient catalogue APIs.
@@ -93,6 +103,8 @@ app.use("/allergens", allergenRouter);
 app.use("/inventory-categories", inventoryCategoryRouter);
 app.use("/purchases", purchaseRouter);
 app.use("/leftover-inventory", leftoverInventoryRouter);
+app.use("/reports", reportsRouter);
+app.use("/nc", ncRouter);
 app.use("/recipes", recipeRouter);
 app.use("/kot", kotRoutes);
 

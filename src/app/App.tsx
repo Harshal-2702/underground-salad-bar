@@ -8,6 +8,10 @@ import { BowlBuilder, Bowl } from "./components/BowlBuilder";
 import { Cart } from "./components/Cart";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { ShoppingCart } from "lucide-react";
+import { QuickOrderPage } from "./components/QuickOrderPage";
+import { MetaPixelConsent } from "./components/MetaPixelConsent";
+import { trackMetaEvent } from "../lib/metaPixel";
+import { trackGoogleEcommerceEvent } from "../lib/googleTagManager";
 
 type Page = "home" | "about";
 
@@ -26,7 +30,7 @@ function useBodyScrollLock(locked: boolean) {
   }, [locked]);
 }
 
-export default function App() {
+function MainWebsite() {
   const [currentPage, setCurrentPage] = useState<Page>("home");
   const [isBowlBuilderOpen, setIsBowlBuilderOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -49,6 +53,11 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
 
   const handleAddToCart = useCallback((bowl: Bowl) => {
     setCartBowls(prev => [...prev, bowl]);
+    trackMetaEvent("AddToCart", { value: bowl.total, currency: "INR" });
+    trackGoogleEcommerceEvent("add_to_cart", {
+      value: bowl.total,
+      items: [{ item_id: "custom_bowl", item_name: "Custom bowl", price: bowl.total, quantity: 1 }],
+    });
   }, []);
   const handleAddSubscription = useCallback((subscription: {
   id: string;
@@ -70,6 +79,11 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
   };
 
   setCartBowls(prev => [...prev, subscriptionItem]);
+  trackMetaEvent("AddToCart", { value: subscription.price, currency: "INR" });
+  trackGoogleEcommerceEvent("add_to_cart", {
+    value: subscription.price,
+    items: [{ item_id: "subscription", item_name: "Underground subscription", price: subscription.price, quantity: 1 }],
+  });
   setIsCartOpen(true);
 }, []);
 
@@ -139,20 +153,12 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
 
       {/* Bowl Builder Modal */}
       {isBowlBuilderOpen && (
-  <BowlBuilder
-    isOpen={isBowlBuilderOpen}
-    onClose={closeBowlBuilder}
-    onAddToCart={handleAddToCart}
-  />
-)}
-
-      {isBowlBuilderOpen && (
-  <BowlBuilder
-    isOpen={isBowlBuilderOpen}
-    onClose={closeBowlBuilder}
-    onAddToCart={handleAddToCart}
-  />
-)}
+        <BowlBuilder
+          isOpen={isBowlBuilderOpen}
+          onClose={closeBowlBuilder}
+          onAddToCart={handleAddToCart}
+        />
+      )}
 
       {/* Cart Side Panel */}
       <AnimatePresence>
@@ -197,5 +203,22 @@ const [subscriptions, setSubscriptions] = useState<SubscriptionPlan[]>([]);
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+
+export default function App() {
+  const rawPath = typeof window === "undefined" ? "/" : window.location.pathname;
+  const path = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;
+
+  useEffect(() => {
+    trackMetaEvent("PageView");
+  }, [path]);
+
+  return (
+    <>
+      {path === "/quick-order" ? <QuickOrderPage /> : <MainWebsite />}
+      <MetaPixelConsent />
+    </>
   );
 }
