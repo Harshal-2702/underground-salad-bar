@@ -3,9 +3,9 @@ import { Check, ArrowRight } from "lucide-react";
 
 const plans = [
   {
-    meals: 26,
-    price: 5199,
-    pricePerMeal: Math.round(5199 / 26),
+    days: 26,
+    price: 5599,
+    pricePerMeal: Math.round(5599 / 26),
     color: "#1F3D2B",
     textAccent: "#E2BD87",
     bgCard: "#1F3D2B",
@@ -18,17 +18,17 @@ const plans = [
       "Priority delivery",
       "Dedicated support line",
     ],
-    cta: "Start 26-Meal Plan",
+    cta: "Start 26-Day Plan",
     popular: true,
   },
   {
-    meals: 14,
-    price: 2950,
-    pricePerMeal: Math.round(2950 / 14),
+    days: 18,
+    price: 4299,
+    pricePerMeal: Math.round(4299 / 18),
     color: "#FAF5E4",
     textAccent: "#E98A15",
     bgCard: "#FAF5E4",
-    tag: "Starter",
+    tag: "Popular",
     tagBg: "#B36235",
     perks: [
       "18 meals per month",
@@ -37,7 +37,24 @@ const plans = [
       "Standard delivery",
       "WhatsApp support line",
     ],
-    cta: "Start 18-Meal Plan",
+    cta: "Start 18-Day Plan",
+    popular: false,
+  },
+  {
+    days: 7,
+    price: 1699,
+    pricePerMeal: Math.round(1699 / 7),
+    color: "#FAF5E4",
+    textAccent: "#E98A15",
+    bgCard: "#FAF5E4",
+    tag: "Flexible",
+    tagBg: "#B36235",
+    perks: [
+      "7 meals",
+      "Standard delivery",
+      "WhatsApp support line",
+    ],
+    cta: "Start 7-Day Plan",
     popular: false,
   },
 ];
@@ -74,10 +91,10 @@ export function SubscriptionSection({
         </div>
 
         {/* Plans */}
-        <div className="grid sm:grid-cols-2 gap-6 max-w-3xl">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl">
           {plans.map((plan, i) => (
             <motion.div
-              key={plan.meals}
+              key={plan.days}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -93,13 +110,13 @@ export function SubscriptionSection({
                 {plan.tag}
               </span>
 
-              {/* Meal count */}
+              {/* Plan duration */}
               <div className="mb-5 pt-2">
                 <p className="font-['Anton'] leading-none" style={{ fontSize: '3.5rem', color: plan.textAccent }}>
-                  {plan.meals}
+                  {plan.days}
                 </p>
                 <p className={`font-['Sora'] text-sm font-semibold tracking-widest uppercase ${plan.popular ? 'text-[#FAF5E4]/60' : 'text-[#1A1209]/50'}`}>
-                  Meals / month
+                  Days
                 </p>
               </div>
 
@@ -109,7 +126,7 @@ export function SubscriptionSection({
                   <span className="font-['Anton'] text-4xl" style={{ color: plan.popular ? '#FAF5E4' : '#1F3D2B' }}>
                     ₹{plan.price.toLocaleString('en-IN')}
                   </span>
-                  <span className={`font-['Sora'] text-sm mb-1 ${plan.popular ? 'text-[#FAF5E4]/50' : 'text-[#1A1209]/40'}`}>/month</span>
+                  <span className={`font-['Sora'] text-sm mb-1 ${plan.popular ? 'text-[#FAF5E4]/50' : 'text-[#1A1209]/40'}`}>/plan</span>
                 </div>
                 <p className={`font-['Sora'] text-sm font-semibold ${plan.popular ? 'text-[#E2BD87]' : 'text-[#B36235]'}`}>
                   ₹{plan.pricePerMeal} per meal
@@ -133,13 +150,13 @@ export function SubscriptionSection({
 
               {/* CTA */}
               <button
-  onClick={() =>
-    onAddSubscription({
-      id: crypto.randomUUID(),
-      name: `${plan.meals} Meal Plan`,
-      price: plan.price,
-    })
-  }
+                onClick={() =>
+                  onAddSubscription({
+                    id: crypto.randomUUID(),
+                    name: `${plan.days} Day Plan`,
+                    price: plan.price,
+                  })
+                }
                 className="flex items-center justify-center gap-2 w-full py-4 rounded-full font-['Sora'] font-semibold tracking-wide transition-all group"
                 style={{
                   backgroundColor: plan.popular ? '#E98A15' : '#1F3D2B',
