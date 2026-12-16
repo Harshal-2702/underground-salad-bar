@@ -21,11 +21,11 @@ export function Header({ currentPage, onNavigate, cartItemCount, onCartClick }: 
             onClick={() => { onNavigate("home"); setMobileOpen(false); }}
             className="flex items-center gap-3.5 group"
           >
-            <div className="w-11 h-11 flex items-center justify-center">
+            <div className="w-14 h-14 flex items-center justify-center">
               <img
                 src="/underground-logo.png"
                 alt="Underground Salad Bar"
-                className="w-11 h-11 object-contain"
+                className="w-14 h-14 object-contain"
               />
             </div>
             <div className="hidden sm:block">
